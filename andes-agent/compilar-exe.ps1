@@ -18,7 +18,7 @@ param (
     [string]$Icono     = "agente-alpaca.ico",
     [ValidateSet("Silencioso", "Consola")]
     [string]$Modo      = "Silencioso",
-    [string]$ServerUrl = "http://127.0.0.1:8000",
+    [string]$ServerUrl = "http://192.168.99.134:8000",
     [string]$Token     = "andes_secret_agent_token_2026",
     [switch]$Notificar = $false
 )
