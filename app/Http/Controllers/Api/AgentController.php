@@ -175,8 +175,13 @@ class AgentController extends Controller
             }
 
             // Prioridad C: Nombre de dispositivo (Hostname)
-            if (!$equipo && !empty($hostname)) {
+            if (!$equipo && !empty($hostname) && !str_starts_with($hostname, 'HOST-')) {
                 $equipo = Equipo::where('nombre_dispositivo', $hostname)->first();
+            }
+
+            // Prioridad D: Dirección IP
+            if (!$equipo && !empty($ipAddress)) {
+                $equipo = Equipo::where('direccion_ip', $ipAddress)->first();
             }
 
             // Formatear información de impresoras detectadas
@@ -201,12 +206,23 @@ class AgentController extends Controller
 
             if ($equipo) {
                 // Actualizar equipo existente preservando oficina_id, responsable_id, estado_equipo y código patrimonial
-                $updateData = [
-                    'nombre_dispositivo'   => $hostname,
-                    'hardware_id'          => $hardware->id,
-                    'modelo_id'            => $modelo->id,
-                    'sistemaoperativo_id'  => $so->id,
-                ];
+                $updateData = [];
+
+                // Solo actualizar el nombre si no es un placeholder genérico
+                if (!empty($hostname) && !str_starts_with($hostname, 'HOST-') && !str_starts_with($hostname, 'DISPOSITIVO-')) {
+                    $updateData['nombre_dispositivo'] = $hostname;
+                }
+
+                // Solo actualizar hardware si el nuevo reporte contiene especificaciones reales
+                if ($procesador !== 'Desconocido' || empty($equipo->hardware_id)) {
+                    $updateData['hardware_id'] = $hardware->id;
+                }
+                if ($modeloNombre !== 'ESTÁNDAR' || empty($equipo->modelo_id)) {
+                    $updateData['modelo_id'] = $modelo->id;
+                }
+                if ($soNombre !== 'Windows' || empty($equipo->sistemaoperativo_id)) {
+                    $updateData['sistemaoperativo_id'] = $so->id;
+                }
 
                 if (!empty($ipAddress)) {
                     $updateData['direccion_ip'] = $ipAddress;

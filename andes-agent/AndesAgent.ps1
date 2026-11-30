@@ -1,19 +1,22 @@
 <#
 .SYNOPSIS
-    Andes-Agent: Agente recolector de hardware y telemetria para AndesPC.
+    Andes-Agent: Agente recolector de hardware, telemetria y escaneo de red para AndesPC.
 .DESCRIPTION
-    Recolecta automaticamente especificaciones de hardware, sistema operativo,
-    impresoras locales/red y estado de red, y los sincroniza con el servidor AndesPC.
+    1. Modo Local: Recolecta especificaciones completas de la maquina local.
+    2. Modo Red (-ScanNetwork): Escanea toda la subred local, identifica computadoras y
+       dispositivos conectados, y los envia ordenadamente en cola (queue) hacia el servidor AndesPC.
 .EXAMPLE
-    .\AndesAgent.ps1 -ServerUrl "http://192.168.1.100:8000" -Token "andes_secret_agent_token_2026"
+    .\AndesAgent.ps1 -ScanNetwork
 #>
 
 [CmdletBinding()]
 param (
-    [string]$ServerUrl = "http://127.0.0.1:8000",
-    [string]$Token     = "andes_secret_agent_token_2026",
-    [switch]$Silent    = $false,
-    [switch]$DryRun    = $false
+    [string]$ServerUrl   = "http://192.168.99.134:8000",
+    [string]$Token       = "andes_secret_agent_token_2026",
+    [switch]$ScanNetwork = $false,
+    [string]$Subnet      = "",
+    [switch]$Silent      = $false,
+    [switch]$DryRun      = $false
 )
 
 function Write-AgentLog {
@@ -25,251 +28,385 @@ function Write-AgentLog {
         "WARN"    { "Yellow" }
         "ERROR"   { "Red" }
         "TITLE"   { "Cyan" }
+        "QUEUE"   { "Magenta" }
         default   { "White" }
     }
     Write-Host "[$Level] $Message" -ForegroundColor $color
 }
 
+# -------------------------------------------------------------
+# FUNCION: Recolectar informacion profunda de la maquina local
+# -------------------------------------------------------------
+function Get-LocalMachineData {
+    $hostname = $env:COMPUTERNAME
+    $loggedUser = [System.Environment]::UserName
+
+    $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue
+    $manufacturer = if ($cs.Manufacturer) { $cs.Manufacturer.Trim() } else { "GENERICO" }
+    $model = if ($cs.Model) { $cs.Model.Trim() } else { "ESTANDAR" }
+    $totalRamGb = [Math]::Round(($cs.TotalPhysicalMemory / 1GB), 0)
+
+    $bios = Get-CimInstance Win32_Bios -ErrorAction SilentlyContinue
+    $serialNumber = if ($bios.SerialNumber) { $bios.SerialNumber.Trim() } else { "" }
+
+    $cpu = Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1
+    $processor = if ($cpu.Name) { $cpu.Name.Trim() -replace '\s+', ' ' } else { "Desconocido" }
+
+    $diskDrives = Get-CimInstance Win32_DiskDrive -ErrorAction SilentlyContinue
+    $totalDiskBytes = 0
+    foreach ($d in $diskDrives) {
+        if ($d.Size) { $totalDiskBytes += [double]$d.Size }
+    }
+    $storageGb = if ($totalDiskBytes -gt 0) { [Math]::Round(($totalDiskBytes / 1GB), 0) } else { 256 }
+
+    $storageType = "SSD"
+    try {
+        $physDisks = Get-PhysicalDisk -ErrorAction SilentlyContinue
+        if ($physDisks) {
+            $types = $physDisks.MediaType
+            if ($types -contains "SSD") { $storageType = "SSD" }
+            elseif ($types -contains "HDD") { $storageType = "HDD" }
+        }
+    } catch {
+        $storageType = "SSD"
+    }
+
+    $os = Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue
+    $osCaption = if ($os.Caption) { $os.Caption.Trim() } else { "Windows" }
+
+    $osName = "Windows"
+    $osEdition = "Pro"
+    if ($osCaption -match "Windows 11") { $osName = "Windows 11" }
+    elseif ($osCaption -match "Windows 10") { $osName = "Windows 10" }
+    elseif ($osCaption -match "Windows 8") { $osName = "Windows 8" }
+    elseif ($osCaption -match "Windows 7") { $osName = "Windows 7" }
+    else { $osName = $osCaption }
+
+    if ($osCaption -match "Pro") { $osEdition = "Pro" }
+    elseif ($osCaption -match "Home") { $osEdition = "Home" }
+    elseif ($osCaption -match "Enterprise") { $osEdition = "Enterprise" }
+
+    $osVersion = ""
+    try {
+        $displayVersion = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion" -ErrorAction SilentlyContinue).DisplayVersion
+        $osVersion = if ($displayVersion) { $displayVersion } else { $os.Version }
+    } catch {
+        $osVersion = $os.Version
+    }
+
+    # Red local principal
+    $route = Get-NetRoute -DestinationPrefix '0.0.0.0/0' -ErrorAction SilentlyContinue | Select-Object -First 1
+    if ($route) {
+        $net = Get-CimInstance Win32_NetworkAdapterConfiguration -Filter "InterfaceIndex=$($route.InterfaceIndex)" -ErrorAction SilentlyContinue | Select-Object -First 1
+    } else {
+        $net = Get-CimInstance Win32_NetworkAdapterConfiguration -Filter "IPEnabled=True" -ErrorAction SilentlyContinue |
+               Where-Object { $_.DefaultIPGateway -ne $null } | Select-Object -First 1
+    }
+
+    $ipAddress = ""
+    $macAddress = ""
+    if ($net) {
+        $ipv4 = $net.IPAddress | Where-Object { $_ -match '^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$' } | Select-Object -First 1
+        $ipAddress = if ($ipv4) { $ipv4 } else { "" }
+        $macAddress = if ($net.MACAddress) { $net.MACAddress } else { "" }
+    }
+
+    $battery = Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue
+    $chassisType = if ($battery) { "Laptop" } else { "Desktop" }
+
+    $antivirusList = @()
+    try {
+        $avProducts = Get-CimInstance -Namespace root\SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction SilentlyContinue
+        foreach ($av in $avProducts) {
+            if ($av.displayName) { $antivirusList += $av.displayName }
+        }
+    } catch {}
+    $antivirus = if ($antivirusList.Count -gt 0) { $antivirusList -join ", " } else { "Windows Defender" }
+
+    $printers = @()
+    try {
+        $installedPrinters = Get-CimInstance Win32_Printer -ErrorAction SilentlyContinue
+        foreach ($p in $installedPrinters) {
+            if ($p.Name -notmatch "OneNote|PDF|XPS|Fax|Microsoft Print") {
+                $printers += @{
+                    name       = $p.Name
+                    port       = $p.PortName
+                    is_default = [bool]$p.Default
+                }
+            }
+        }
+    } catch {}
+
+    $installedSoftwareList = @()
+    try {
+        $uninstallKeys = @(
+            "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*",
+            "HKLM:\Software\Wow6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*"
+        )
+        $apps = Get-ItemProperty $uninstallKeys -ErrorAction SilentlyContinue |
+                Where-Object { $_.DisplayName -and $_.SystemComponent -ne 1 } |
+                Select-Object -ExpandProperty DisplayName -Unique |
+                Sort-Object
+
+        $keyApps = $apps | Where-Object {
+            $_ -match "Office|Word|Excel|Chrome|Firefox|AnyDesk|TeamViewer|Acrobat|Kaspersky|ESET|Java|WinRAR|7-Zip"
+        } | Select-Object -First 12
+
+        $installedSoftwareList = if ($keyApps) { $keyApps } else { $apps | Select-Object -First 10 }
+    } catch {}
+
+    return @{
+        hostname           = $hostname
+        serial_number      = $serialNumber
+        mac_address        = $macAddress
+        ip_address         = $ipAddress
+        manufacturer       = $manufacturer
+        model              = $model
+        processor          = $processor
+        ram_gb             = $totalRamGb
+        storage_gb         = $storageGb
+        storage_type       = $storageType
+        os_name            = $osName
+        os_edition         = $osEdition
+        os_version         = $osVersion
+        antivirus          = $antivirus
+        chassis_type       = $chassisType
+        logged_user        = $loggedUser
+        installed_software = ($installedSoftwareList -join ", ")
+        printers           = $printers
+        origen             = "Local"
+    }
+}
+
+# -------------------------------------------------------------
+# FUNCION: Intentar recolectar datos remotos por WMI/CIM
+# -------------------------------------------------------------
+function Get-RemoteMachineData {
+    param ([string]$Ip, [string]$Mac, [string]$DnsHost)
+
+    $hostLabel = if ($DnsHost -and $DnsHost -ne "Sin DNS") { $DnsHost } else { "HOST-$($Ip.Replace('.', '-'))" }
+
+    # Intentar conexion rapida WMI remota (1 segundo de timeout)
+    $remoteData = $null
+    try {
+        $opt = New-CimSessionOption -Protocol Dcom
+        $session = New-CimSession -ComputerName $Ip -SessionOption $opt -OperationTimeoutSec 2 -ErrorAction Stop
+
+        $cs = Get-CimInstance -CimSession $session Win32_ComputerSystem -ErrorAction Stop
+        $bios = Get-CimInstance -CimSession $session Win32_Bios -ErrorAction SilentlyContinue
+        $cpu = Get-CimInstance -CimSession $session Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1
+        $os = Get-CimInstance -CimSession $session Win32_OperatingSystem -ErrorAction SilentlyContinue
+
+        $remoteData = @{
+            hostname      = if ($cs.Name) { $cs.Name.Trim() } else { $hostLabel }
+            serial_number = if ($bios.SerialNumber) { $bios.SerialNumber.Trim() } else { "" }
+            mac_address   = $Mac
+            ip_address    = $Ip
+            manufacturer  = if ($cs.Manufacturer) { $cs.Manufacturer.Trim() } else { "GENERICO" }
+            model         = if ($cs.Model) { $cs.Model.Trim() } else { "ESTANDAR" }
+            processor     = if ($cpu.Name) { $cpu.Name.Trim() -replace '\s+', ' ' } else { "Desconocido" }
+            ram_gb        = [Math]::Round(($cs.TotalPhysicalMemory / 1GB), 0)
+            storage_gb    = 256
+            storage_type  = "SSD"
+            os_name       = if ($os.Caption) { $os.Caption.Trim() } else { "Windows" }
+            os_edition    = "Pro"
+            os_version    = if ($os.Version) { $os.Version } else { "" }
+            antivirus     = "Windows Defender"
+            chassis_type  = "Desktop"
+            logged_user   = if ($cs.UserName) { $cs.UserName } else { "" }
+            origen        = "Remoto-WMI"
+        }
+        Remove-CimSession $session -ErrorAction SilentlyContinue
+    } catch {
+        # Si WMI remoto esta restringido por firewall, pre-inventariar con datos de red
+        $remoteData = @{
+            hostname      = $hostLabel
+            serial_number = ""
+            mac_address   = $Mac
+            ip_address    = $Ip
+            manufacturer  = "GENERICO"
+            model         = "EQUIPO RED LAN"
+            processor     = "Desconocido"
+            ram_gb        = 8
+            storage_gb    = 256
+            storage_type  = "SSD"
+            os_name       = "Windows"
+            os_edition    = "Pro"
+            os_version    = "Red"
+            antivirus     = "Windows Defender"
+            chassis_type  = "Desktop"
+            logged_user   = ""
+            origen        = "Red-ARP"
+        }
+    }
+
+    return $remoteData
+}
+
+# -------------------------------------------------------------
+# INICIO DE EJECUCION
+# -------------------------------------------------------------
 if (-not $Silent) {
     Write-Host ""
     Write-Host "==========================================================" -ForegroundColor Cyan
-    Write-Host "            ANDES-AGENT: RECOLECTOR DE HARDWARE           " -ForegroundColor Yellow
-    Write-Host "      Sistema de Gestion de Inventario TI - AndesPC       " -ForegroundColor Cyan
+    Write-Host "       ANDES-AGENT: ESCANEO DE RED Y COLA DE INVENTARIO   " -ForegroundColor Yellow
     Write-Host "==========================================================" -ForegroundColor Cyan
+    Write-Host "  - Servidor: $ServerUrl" -ForegroundColor White
+    Write-Host "  - Modo: $(if ($ScanNetwork) { 'Escaneo de Red Completa (Cola)' } else { 'Equipo Local' })" -ForegroundColor White
     Write-Host ""
 }
 
-Write-AgentLog "Iniciando escaneo de hardware y sistema..." "INFO"
+# Cola de transmision (In-memory Queue)
+$transmissionQueue = [System.Collections.Generic.Queue[psobject]]::new()
 
-# 1. Informacion General del Sistema
-$hostname = $env:COMPUTERNAME
-$loggedUser = [System.Environment]::UserName
+# Obtener datos de la maquina local
+$localData = Get-LocalMachineData
+$localIp = $localData.ip_address
 
-$cs = Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue
-$manufacturer = if ($cs.Manufacturer) { $cs.Manufacturer.Trim() } else { "GENERICO" }
-$model = if ($cs.Model) { $cs.Model.Trim() } else { "ESTANDAR" }
-$totalRamGb = [Math]::Round(($cs.TotalPhysicalMemory / 1GB), 0)
-
-# 2. Numero de Serie (BIOS)
-$bios = Get-CimInstance Win32_Bios -ErrorAction SilentlyContinue
-$serialNumber = if ($bios.SerialNumber) { $bios.SerialNumber.Trim() } else { "" }
-
-# 3. Procesador
-$cpu = Get-CimInstance Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1
-$processor = if ($cpu.Name) { $cpu.Name.Trim() -replace '\s+', ' ' } else { "Desconocido" }
-
-# 4. Almacenamiento (Discos y Tipo SSD/HDD)
-$diskDrives = Get-CimInstance Win32_DiskDrive -ErrorAction SilentlyContinue
-$totalDiskBytes = 0
-foreach ($d in $diskDrives) {
-    if ($d.Size) { $totalDiskBytes += [double]$d.Size }
-}
-$storageGb = if ($totalDiskBytes -gt 0) { [Math]::Round(($totalDiskBytes / 1GB), 0) } else { 256 }
-
-$storageType = "SSD"
-try {
-    $physDisks = Get-PhysicalDisk -ErrorAction SilentlyContinue
-    if ($physDisks) {
-        $types = $physDisks.MediaType
-        if ($types -contains "SSD") {
-            $storageType = "SSD"
-        } elseif ($types -contains "HDD") {
-            $storageType = "HDD"
+if (-not $ScanNetwork) {
+    # MODO 1: Solo maquina local
+    Write-AgentLog "Recolectando especificaciones de este equipo ($($localData.hostname))..." "INFO"
+    $transmissionQueue.Enqueue($localData)
+} else {
+    # MODO 2: Escaneo de toda la subred local
+    $subnetTarget = $Subnet
+    if (-not $subnetTarget) {
+        if ($localIp) {
+            $parts = $localIp.Split('.')
+            $subnetTarget = "$($parts[0]).$($parts[1]).$($parts[2])"
+        } else {
+            $subnetTarget = "192.168.99"
         }
     }
-} catch {
-    $storageType = "SSD"
-}
 
-# 5. Sistema Operativo
-$os = Get-CimInstance Win32_OperatingSystem -ErrorAction SilentlyContinue
-$osCaption = if ($os.Caption) { $os.Caption.Trim() } else { "Windows" }
+    Write-AgentLog "Iniciando barrido paralelo en la subred $subnetTarget.1 - $subnetTarget.254..." "TITLE"
 
-$osName = "Windows"
-$osEdition = "Pro"
-if ($osCaption -match "Windows 11") {
-    $osName = "Windows 11"
-} elseif ($osCaption -match "Windows 10") {
-    $osName = "Windows 10"
-} elseif ($osCaption -match "Windows 8") {
-    $osName = "Windows 8"
-} elseif ($osCaption -match "Windows 7") {
-    $osName = "Windows 7"
-} else {
-    $osName = $osCaption
-}
-
-if ($osCaption -match "Pro") {
-    $osEdition = "Pro"
-} elseif ($osCaption -match "Home") {
-    $osEdition = "Home"
-} elseif ($osCaption -match "Enterprise") {
-    $osEdition = "Enterprise"
-} elseif ($osCaption -match "Education") {
-    $osEdition = "Education"
-}
-
-$osVersion = ""
-try {
-    $displayVersion = (Get-ItemProperty "HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion" -ErrorAction SilentlyContinue).DisplayVersion
-    if ($displayVersion) {
-        $osVersion = $displayVersion
-    } else {
-        $osVersion = $os.Version
+    # Ping sweep paralelo ultrarrapido (400ms timeout)
+    $tasks = @()
+    foreach ($i in 1..254) {
+        $targetIp = "$subnetTarget.$i"
+        $task = [System.Net.NetworkInformation.Ping]::new().SendPingAsync($targetIp, 350)
+        $tasks += [PSCustomObject]@{
+            Ip   = $targetIp
+            Task = $task
+        }
     }
-} catch {
-    $osVersion = $os.Version
-}
 
-# 6. Red (IP Activa y Direccion MAC)
-$net = Get-CimInstance Win32_NetworkAdapterConfiguration -Filter "IPEnabled=True" -ErrorAction SilentlyContinue |
-       Where-Object { $_.DefaultIPGateway -ne $null } | Select-Object -First 1
+    [System.Threading.Tasks.Task]::WaitAll($tasks.Task)
 
-if (-not $net) {
-    $net = Get-CimInstance Win32_NetworkAdapterConfiguration -Filter "IPEnabled=True" -ErrorAction SilentlyContinue | Select-Object -First 1
-}
-
-$ipAddress = ""
-$macAddress = ""
-if ($net) {
-    $ipv4 = $net.IPAddress | Where-Object { $_ -match '^\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}$' } | Select-Object -First 1
-    $ipAddress = if ($ipv4) { $ipv4 } else { "" }
-    $macAddress = if ($net.MACAddress) { $net.MACAddress } else { "" }
-}
-
-# 7. Tipo de Chasis (Laptop vs Desktop)
-$battery = Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue
-$chassisType = if ($battery) { "Laptop" } else { "Desktop" }
-
-# 8. Antivirus Instalado
-$antivirusList = @()
-try {
-    $avProducts = Get-CimInstance -Namespace root\SecurityCenter2 -ClassName AntiVirusProduct -ErrorAction SilentlyContinue
-    foreach ($av in $avProducts) {
-        if ($av.displayName) { $antivirusList += $av.displayName }
+    $activeIps = @()
+    foreach ($t in $tasks) {
+        if ($t.Task.Result.Status -eq [System.Net.NetworkInformation.IPStatus]::Success) {
+            $activeIps += $t.Ip
+        }
     }
-} catch {}
-$antivirus = if ($antivirusList.Count -gt 0) { $antivirusList -join ", " } else { "Windows Defender" }
 
-# 9. Impresoras Detectadas
-$printers = @()
-try {
-    $installedPrinters = Get-CimInstance Win32_Printer -ErrorAction SilentlyContinue
-    foreach ($p in $installedPrinters) {
-        if ($p.Name -notmatch "OneNote|PDF|XPS|Fax|Microsoft Print") {
-            $printers += @{
-                name       = $p.Name
-                port       = $p.PortName
-                is_default = [bool]$p.Default
+    Write-AgentLog "Dispositivos activos encontrados en la red: $($activeIps.Count)" "SUCCESS"
+    Write-Host ""
+
+    # Identificar cada equipo activo y agregarlo a la cola
+    foreach ($ip in $activeIps) {
+        if ($ip -eq $localIp) {
+            Write-AgentLog " [COLA] $ip -> Equipo Local ($($localData.hostname))" "QUEUE"
+            $transmissionQueue.Enqueue($localData)
+            continue
+        }
+
+        # Resolver Hostname por DNS inverso
+        $dnsHost = "Sin DNS"
+        try {
+            $dnsHost = ([System.Net.Dns]::GetHostEntry($ip)).HostName
+        } catch {}
+
+        # Resolver MAC por tabla ARP / Vecinos
+        $mac = ""
+        $neighbor = Get-NetNeighbor -IPAddress $ip -ErrorAction SilentlyContinue | Select-Object -First 1
+        if ($neighbor -and $neighbor.LinkLayerAddress) {
+            $mac = $neighbor.LinkLayerAddress.ToUpper() -replace '-', ':'
+        } else {
+            $arp = arp -a $ip 2>$null | Select-String "([0-9a-f]{2}[:-]){5}[0-9a-f]{2}" | Select-Object -First 1
+            if ($arp -match "([0-9a-fA-F]{2}[:-]){5}[0-9a-fA-F]{2}") {
+                $mac = $matches[0].ToUpper() -replace '-', ':'
             }
         }
+
+        Write-AgentLog " [COLA] Encolando $ip | MAC: $(if ($mac) { $mac } else { 'N/A' }) | Host: $dnsHost" "QUEUE"
+        $remoteItem = Get-RemoteMachineData -Ip $ip -Mac $mac -DnsHost $dnsHost
+        $transmissionQueue.Enqueue($remoteItem)
     }
-} catch {}
-
-# 10. Software Clave Instalado
-$installedSoftwareList = @()
-try {
-    $uninstallKeys = @(
-        "HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*",
-        "HKLM:\Software\Wow6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*"
-    )
-    $apps = Get-ItemProperty $uninstallKeys -ErrorAction SilentlyContinue |
-            Where-Object { $_.DisplayName -and $_.SystemComponent -ne 1 } |
-            Select-Object -ExpandProperty DisplayName -Unique |
-            Sort-Object
-
-    $keyApps = $apps | Where-Object {
-        $_ -match "Office|Word|Excel|Chrome|Firefox|AnyDesk|TeamViewer|Acrobat|Kaspersky|ESET|Java|WinRAR|7-Zip"
-    } | Select-Object -First 12
-
-    if ($keyApps) {
-        $installedSoftwareList = $keyApps
-    } else {
-        $installedSoftwareList = $apps | Select-Object -First 10
-    }
-} catch {}
-$installedSoftwareText = $installedSoftwareList -join ", "
-
-# 11. Estructura de Datos
-$payload = @{
-    hostname           = $hostname
-    serial_number      = $serialNumber
-    mac_address        = $macAddress
-    ip_address         = $ipAddress
-    manufacturer       = $manufacturer
-    model              = $model
-    processor          = $processor
-    ram_gb             = $totalRamGb
-    storage_gb         = $storageGb
-    storage_type       = $storageType
-    os_name            = $osName
-    os_edition         = $osEdition
-    os_version         = $osVersion
-    antivirus          = $antivirus
-    chassis_type       = $chassisType
-    logged_user        = $loggedUser
-    installed_software = $installedSoftwareText
-    printers           = $printers
 }
 
-$jsonBody = $payload | ConvertTo-Json -Depth 4 -Compress
-
-# Muestra en consola
-Write-AgentLog "Resumen recolectado:" "TITLE"
-Write-AgentLog "  - Equipo: $hostname ($chassisType)" "INFO"
-Write-AgentLog "  - Serie: $(if ($serialNumber) { $serialNumber } else { 'N/A' })" "INFO"
-Write-AgentLog "  - Fabricante / Modelo: $manufacturer $model" "INFO"
-Write-AgentLog "  - CPU: $processor" "INFO"
-Write-AgentLog "  - RAM: ${totalRamGb} GB" "INFO"
-Write-AgentLog "  - Disco: ${storageGb} GB ($storageType)" "INFO"
-Write-AgentLog "  - Sistema Operativo: $osName $osEdition ($osVersion)" "INFO"
-Write-AgentLog "  - Red: IP=$ipAddress | MAC=$macAddress" "INFO"
-Write-AgentLog "  - Antivirus: $antivirus" "INFO"
-Write-AgentLog "  - Impresoras encontradas: $($printers.Count)" "INFO"
+Write-Host ""
+Write-Host "==========================================================" -ForegroundColor Cyan
+Write-Host "       PROCESANDO COLA DE ENVIO AL SERVIDOR ANDESPC       " -ForegroundColor Yellow
+Write-Host "==========================================================" -ForegroundColor Cyan
+Write-Host "Total de equipos en cola: $($transmissionQueue.Count)" -ForegroundColor White
+Write-Host ""
 
 if ($DryRun) {
-    Write-AgentLog "Modo DryRun activado. No se enviaran datos al servidor." "WARN"
-    Write-Host ""
-    Write-Host $jsonBody -ForegroundColor Gray
+    Write-AgentLog "Modo DryRun: Visualizando elementos de la cola sin enviar..." "WARN"
+    while ($transmissionQueue.Count -gt 0) {
+        $item = $transmissionQueue.Dequeue()
+        Write-Host "  -> IP: $($item.ip_address) | Host: $($item.hostname) | RAM: $($item.ram_gb)GB | CPU: $($item.processor)" -ForegroundColor Gray
+    }
     return
 }
 
-# 12. Envio HTTP al Servidor AndesPC
+# -------------------------------------------------------------
+# TRANSMISION EN COLA (QUEUE PROCESSING)
+# -------------------------------------------------------------
 $endpoint = "$($ServerUrl.TrimEnd('/'))/api/v1/agent/sync"
-Write-AgentLog "Enviando telemetria a $endpoint..." "INFO"
-
 $headers = @{
     "Content-Type"  = "application/json; charset=utf-8"
     "Accept"        = "application/json"
     "X-Andes-Token" = $Token
 }
 
-try {
-    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls11 -bor [Net.SecurityProtocolType]::Tls
+$totalItems = $transmissionQueue.Count
+$currentIndex = 0
+$exitosos = 0
+$fallidos = 0
 
-    $response = Invoke-RestMethod -Uri $endpoint -Method Post -Headers $headers -Body ([System.Text.Encoding]::UTF8.GetBytes($jsonBody)) -TimeoutSec 15
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls11 -bor [Net.SecurityProtocolType]::Tls
 
-    if ($response.success) {
-        $accion = if ($response.action -eq "created") { "CREADO COMO NUEVO" } else { "ACTUALIZADO CON EXITO" }
-        Write-AgentLog "[OK] Sincronizacion completada: $accion" "SUCCESS"
-        Write-AgentLog "  Mensaje: $($response.message)" "SUCCESS"
-        Write-AgentLog "  ID en AndesPC: $($response.equipo.id)" "SUCCESS"
-    } else {
-        Write-AgentLog "[ALERTA] El servidor respondio pero no se pudo completar: $($response.message)" "WARN"
+while ($transmissionQueue.Count -gt 0) {
+    $currentIndex++
+    $device = $transmissionQueue.Dequeue()
+    $jsonBody = $device | ConvertTo-Json -Depth 4 -Compress
+
+    $displayHost = if ($device.hostname) { $device.hostname } else { $device.ip_address }
+    Write-Host "[$currentIndex/$totalItems] Enviando $displayHost ($($device.ip_address))... " -NoNewline -ForegroundColor White
+
+    try {
+        $response = Invoke-RestMethod -Uri $endpoint -Method Post -Headers $headers -Body ([System.Text.Encoding]::UTF8.GetBytes($jsonBody)) -TimeoutSec 12
+
+        if ($response.success) {
+            $exitosos++
+            $tipoAccion = if ($response.action -eq "created") { "CREADO" } else { "ACTUALIZADO" }
+            Write-Host "[OK: $tipoAccion]" -ForegroundColor Green
+        } else {
+            $fallidos++
+            Write-Host "[ALERTA: $($response.message)]" -ForegroundColor Yellow
+        }
+    } catch {
+        $fallidos++
+        Write-Host "[ERROR DE CONEXION]" -ForegroundColor Red
     }
-} catch {
-    Write-AgentLog "[ERROR] No se pudo conectar con el servidor AndesPC:" "ERROR"
-    if ($_.Exception.Response) {
-        $stream = $_.Exception.Response.GetResponseStream()
-        $reader = New-Object System.IO.StreamReader($stream)
-        $respText = $reader.ReadToEnd()
-        Write-AgentLog "  Detalle del servidor: $respText" "ERROR"
-    } else {
-        Write-AgentLog "  $($_.Exception.Message)" "ERROR"
-    }
+
+    # Pequena pausa entre envios para respetar la cola y evitar saturacion
+    Start-Sleep -Milliseconds 150
 }
 
-if (-not $Silent -and -not $DryRun) {
+Write-Host ""
+Write-Host "==========================================================" -ForegroundColor Cyan
+Write-Host "                RESUMEN DE TRANSMISION                    " -ForegroundColor Green
+Write-Host "==========================================================" -ForegroundColor Cyan
+Write-Host "  - Total Procesados : $totalItems" -ForegroundColor White
+Write-Host "  - Sincronizados OK : $exitosos" -ForegroundColor Green
+Write-Host "  - Fallidos / Error : $fallidos" -ForegroundColor $(if ($fallidos -gt 0) { "Red" } else { "Gray" })
+Write-Host "==========================================================" -ForegroundColor Cyan
+
+if (-not $Silent) {
     Write-Host ""
     Write-Host "Presione Enter para salir..." -ForegroundColor Gray
     Read-Host
