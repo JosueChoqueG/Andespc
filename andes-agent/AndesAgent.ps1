@@ -11,7 +11,7 @@
 
 [CmdletBinding()]
 param (
-    [string]$ServerUrl   = "http://192.168.99.134:8000",
+    [string]$ServerUrl   = "http://192.168.18.20:8000",
     [string]$Token       = "andes_secret_agent_token_2026",
     [switch]$ScanNetwork = $false,
     [string]$Subnet      = "",
@@ -179,60 +179,154 @@ function Get-LocalMachineData {
 }
 
 # -------------------------------------------------------------
-# FUNCION: Intentar recolectar datos remotos por WMI/CIM
+# FUNCION: Escaneo rapido de puertos TCP para identificar tipo de dispositivo
+# -------------------------------------------------------------
+function Test-TcpPortsFast {
+    param ([string]$Ip, [int[]]$Ports = @(135, 445, 3389, 5985, 80, 443, 9100, 515, 631))
+    $openPorts = @()
+    $tasks = @()
+    foreach ($p in $Ports) {
+        $client = New-Object System.Net.Sockets.TcpClient
+        $task = $client.ConnectAsync($Ip, $p)
+        $tasks += [PSCustomObject]@{ Port = $p; Client = $client; Task = $task }
+    }
+    $allTasks = [System.Threading.Tasks.Task]::WhenAll($tasks.Task)
+    $null = $allTasks.Wait(350)
+    foreach ($t in $tasks) {
+        if ($t.Client.Connected) {
+            $openPorts += $t.Port
+        }
+        try { $t.Client.Close(); $t.Client.Dispose() } catch {}
+    }
+    return $openPorts
+}
+
+# -------------------------------------------------------------
+# FUNCION: Intentar recolectar datos remotos (Fuerza Bruta Multi-Protocolo)
 # -------------------------------------------------------------
 function Get-RemoteMachineData {
     param ([string]$Ip, [string]$Mac, [string]$DnsHost)
 
     $hostLabel = if ($DnsHost -and $DnsHost -ne "Sin DNS") { $DnsHost } else { "HOST-$($Ip.Replace('.', '-'))" }
+    $netbiosName = ""
+    $workgroup = ""
 
-    # Intentar conexion rapida WMI remota (1 segundo de timeout)
-    $remoteData = $null
+    # 1. NetBIOS (nbtstat -A) para obtener nombre real de PC Windows aunque falle DNS
     try {
-        $opt = New-CimSessionOption -Protocol Dcom
-        $session = New-CimSession -ComputerName $Ip -SessionOption $opt -OperationTimeoutSec 2 -ErrorAction Stop
-
-        $cs = Get-CimInstance -CimSession $session Win32_ComputerSystem -ErrorAction Stop
-        $bios = Get-CimInstance -CimSession $session Win32_Bios -ErrorAction SilentlyContinue
-        $cpu = Get-CimInstance -CimSession $session Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1
-        $os = Get-CimInstance -CimSession $session Win32_OperatingSystem -ErrorAction SilentlyContinue
-
-        $remoteData = @{
-            hostname      = if ($cs.Name) { $cs.Name.Trim() } else { $hostLabel }
-            serial_number = if ($bios.SerialNumber) { $bios.SerialNumber.Trim() } else { "" }
-            mac_address   = $Mac
-            ip_address    = $Ip
-            manufacturer  = if ($cs.Manufacturer) { $cs.Manufacturer.Trim() } else { "GENERICO" }
-            model         = if ($cs.Model) { $cs.Model.Trim() } else { "ESTANDAR" }
-            processor     = if ($cpu.Name) { $cpu.Name.Trim() -replace '\s+', ' ' } else { "Desconocido" }
-            ram_gb        = [Math]::Round(($cs.TotalPhysicalMemory / 1GB), 0)
-            storage_gb    = 256
-            storage_type  = "SSD"
-            os_name       = if ($os.Caption) { $os.Caption.Trim() } else { "Windows" }
-            os_edition    = "Pro"
-            os_version    = if ($os.Version) { $os.Version } else { "" }
-            antivirus     = "Windows Defender"
-            chassis_type  = "Desktop"
-            logged_user   = if ($cs.UserName) { $cs.UserName } else { "" }
-            origen        = "Remoto-WMI"
+        $nbt = nbtstat -A $Ip 2>$null
+        foreach ($line in $nbt) {
+            if ($line -match '^\s*([A-Za-z0-9\-_]+)\s+<00>\s+UNIQUE') {
+                $netbiosName = $matches[1].Trim()
+                break
+            }
+            if ($line -match '^\s*([A-Za-z0-9\-_]+)\s+<00>\s+GROUP' -and -not $workgroup) {
+                $workgroup = $matches[1].Trim()
+            }
         }
-        Remove-CimSession $session -ErrorAction SilentlyContinue
-    } catch {
-        # Si WMI remoto esta restringido por firewall, pre-inventariar con datos de red
+        if ($netbiosName) { $hostLabel = $netbiosName }
+    } catch {}
+
+    # 2. Escaneo rapido de puertos TCP para clasificar dispositivo
+    $openPorts = Test-TcpPortsFast -Ip $Ip
+    $isWindows = ($openPorts -contains 135) -or ($openPorts -contains 445) -or ($openPorts -contains 3389) -or ($openPorts -contains 5985)
+    $isPrinter = ($openPorts -contains 9100) -or ($openPorts -contains 515) -or ($openPorts -contains 631)
+
+    # 3. Fuerza Bruta WMI/CIM: WSMan -> DCOM -> Legacy WMI
+    $remoteData = $null
+    $session = $null
+    $protocols = @()
+    if ($openPorts -contains 5985) { $protocols += "WSMan" }
+    if ($openPorts -contains 135)  { $protocols += "Dcom" }
+
+    foreach ($proto in $protocols) {
+        try {
+            $opt = New-CimSessionOption -Protocol $proto
+            $session = New-CimSession -ComputerName $Ip -SessionOption $opt -OperationTimeoutSec 2 -ErrorAction Stop
+            $cs = Get-CimInstance -CimSession $session Win32_ComputerSystem -ErrorAction Stop
+            $bios = Get-CimInstance -CimSession $session Win32_Bios -ErrorAction SilentlyContinue
+            $cpu = Get-CimInstance -CimSession $session Win32_Processor -ErrorAction SilentlyContinue | Select-Object -First 1
+            $os = Get-CimInstance -CimSession $session Win32_OperatingSystem -ErrorAction SilentlyContinue
+            $disks = Get-CimInstance -CimSession $session Win32_DiskDrive -ErrorAction SilentlyContinue
+            $totalDisk = 0
+            foreach ($d in $disks) { if ($d.Size) { $totalDisk += [double]$d.Size } }
+
+            $remoteData = @{
+                hostname      = if ($cs.Name) { $cs.Name.Trim() } else { $hostLabel }
+                serial_number = if ($bios.SerialNumber) { $bios.SerialNumber.Trim() } else { "" }
+                mac_address   = $Mac
+                ip_address    = $Ip
+                manufacturer  = if ($cs.Manufacturer) { $cs.Manufacturer.Trim() } else { "GENERICO" }
+                model         = if ($cs.Model) { $cs.Model.Trim() } else { "ESTANDAR" }
+                processor     = if ($cpu.Name) { $cpu.Name.Trim() -replace '\s+', ' ' } else { "Desconocido" }
+                ram_gb        = [Math]::Round(($cs.TotalPhysicalMemory / 1GB), 0)
+                storage_gb    = if ($totalDisk -gt 0) { [Math]::Round(($totalDisk / 1GB), 0) } else { 256 }
+                storage_type  = "SSD"
+                os_name       = if ($os.Caption) { $os.Caption.Trim() } else { "Windows" }
+                os_edition    = "Pro"
+                os_version    = if ($os.Version) { $os.Version } else { "" }
+                antivirus     = "Windows Defender"
+                chassis_type  = "Desktop"
+                logged_user   = if ($cs.UserName) { $cs.UserName } else { "" }
+                origen        = "Remoto-$proto"
+            }
+            Remove-CimSession $session -ErrorAction SilentlyContinue
+            break
+        } catch {
+            if ($session) { Remove-CimSession $session -ErrorAction SilentlyContinue }
+        }
+    }
+
+    # 4. Fallback: WMI clasico (Get-WmiObject) si CIM fallo pero RPC (135) esta abierto
+    if (-not $remoteData -and ($openPorts -contains 135)) {
+        try {
+            $cs = Get-WmiObject -Class Win32_ComputerSystem -ComputerName $Ip -ErrorAction Stop
+            $bios = Get-WmiObject -Class Win32_BIOS -ComputerName $Ip -ErrorAction SilentlyContinue
+            $cpu = Get-WmiObject -Class Win32_Processor -ComputerName $Ip -ErrorAction SilentlyContinue | Select-Object -First 1
+            $os = Get-WmiObject -Class Win32_OperatingSystem -ComputerName $Ip -ErrorAction SilentlyContinue
+
+            $remoteData = @{
+                hostname      = if ($cs.Name) { $cs.Name.Trim() } else { $hostLabel }
+                serial_number = if ($bios.SerialNumber) { $bios.SerialNumber.Trim() } else { "" }
+                mac_address   = $Mac
+                ip_address    = $Ip
+                manufacturer  = if ($cs.Manufacturer) { $cs.Manufacturer.Trim() } else { "GENERICO" }
+                model         = if ($cs.Model) { $cs.Model.Trim() } else { "ESTANDAR" }
+                processor     = if ($cpu.Name) { $cpu.Name.Trim() -replace '\s+', ' ' } else { "Desconocido" }
+                ram_gb        = [Math]::Round(($cs.TotalPhysicalMemory / 1GB), 0)
+                storage_gb    = 256
+                storage_type  = "SSD"
+                os_name       = if ($os.Caption) { $os.Caption.Trim() } else { "Windows" }
+                os_edition    = "Pro"
+                os_version    = if ($os.Version) { $os.Version } else { "" }
+                antivirus     = "Windows Defender"
+                chassis_type  = "Desktop"
+                logged_user   = if ($cs.UserName) { $cs.UserName } else { "" }
+                origen        = "Remoto-WMI"
+            }
+        } catch {}
+    }
+
+    # 5. Fallback final: Clasificacion inteligente por puertos abiertos y NetBIOS
+    if (-not $remoteData) {
+        $modeloDetectado = if ($isWindows) { "PC WINDOWS (RED LAN)" }
+                           elseif ($isPrinter) { "IMPRESORA DE RED" }
+                           elseif (($openPorts -contains 80) -or ($openPorts -contains 443)) { "EQUIPO RED / ROUTER" }
+                           else { "EQUIPO RED LAN" }
+
         $remoteData = @{
             hostname      = $hostLabel
             serial_number = ""
             mac_address   = $Mac
             ip_address    = $Ip
             manufacturer  = "GENERICO"
-            model         = "EQUIPO RED LAN"
+            model         = $modeloDetectado
             processor     = "Desconocido"
             ram_gb        = 8
             storage_gb    = 256
             storage_type  = "SSD"
-            os_name       = "Windows"
-            os_edition    = "Pro"
-            os_version    = "Red"
+            os_name       = if ($isWindows) { "Windows" } else { "Red / Embedded" }
+            os_edition    = if ($workgroup) { $workgroup } else { "LAN" }
+            os_version    = if ($openPorts.Count -gt 0) { "Puertos: $($openPorts -join ',')" } else { "Red" }
             antivirus     = "Windows Defender"
             chassis_type  = "Desktop"
             logged_user   = ""
@@ -275,7 +369,7 @@ if (-not $ScanNetwork) {
             $parts = $localIp.Split('.')
             $subnetTarget = "$($parts[0]).$($parts[1]).$($parts[2])"
         } else {
-            $subnetTarget = "192.168.99"
+            $subnetTarget = "192.168.18"
         }
     }
 
@@ -355,19 +449,34 @@ if ($DryRun) {
 # -------------------------------------------------------------
 # TRANSMISION EN COLA (QUEUE PROCESSING)
 # -------------------------------------------------------------
-$endpoint = "$($ServerUrl.TrimEnd('/'))/api/v1/agent/sync"
 $headers = @{
     "Content-Type"  = "application/json; charset=utf-8"
     "Accept"        = "application/json"
     "X-Andes-Token" = $Token
 }
 
+[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls11 -bor [Net.SecurityProtocolType]::Tls
+
+# Verificar conectividad con el servidor y hacer fallback a 127.0.0.1 si estamos en el mismo servidor
+$activeServerUrl = $ServerUrl.TrimEnd('/')
+try {
+    $null = Invoke-RestMethod -Uri "$activeServerUrl/api/v1/agent/ping" -Method Get -Headers $headers -TimeoutSec 4
+} catch {
+    if ($activeServerUrl -notmatch "127\.0\.0\.1|localhost") {
+        try {
+            $fallbackUrl = $activeServerUrl -replace "https?://[^:]+", "http://127.0.0.1"
+            $null = Invoke-RestMethod -Uri "$fallbackUrl/api/v1/agent/ping" -Method Get -Headers $headers -TimeoutSec 3
+            Write-AgentLog "Servidor remoto no responde en $activeServerUrl; usando servidor local $fallbackUrl" "WARN"
+            $activeServerUrl = $fallbackUrl
+        } catch {}
+    }
+}
+
+$endpoint = "$activeServerUrl/api/v1/agent/sync"
 $totalItems = $transmissionQueue.Count
 $currentIndex = 0
 $exitosos = 0
 $fallidos = 0
-
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 -bor [Net.SecurityProtocolType]::Tls11 -bor [Net.SecurityProtocolType]::Tls
 
 while ($transmissionQueue.Count -gt 0) {
     $currentIndex++
@@ -390,7 +499,7 @@ while ($transmissionQueue.Count -gt 0) {
         }
     } catch {
         $fallidos++
-        Write-Host "[ERROR DE CONEXION]" -ForegroundColor Red
+        Write-Host "[ERROR: $($_.Exception.Message)]" -ForegroundColor Red
     }
 
     # Pequena pausa entre envios para respetar la cola y evitar saturacion

@@ -7,7 +7,7 @@ echo ==========================================================
 echo.
 
 :: Configuracion del Servidor y del Ejecutable
-set SERVER_URL=http://192.168.99.134:8000
+set SERVER_URL=http://192.168.18.20:8000
 set AGENT_TOKEN=andes_secret_agent_token_2026
 set NOMBRE=agente-alpaca.exe
 set ICONO=agente-alpaca.ico
