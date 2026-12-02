@@ -6,6 +6,7 @@ using System.Management;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Sockets;
+using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading;
@@ -56,7 +57,7 @@ namespace AndesAgent
 
             // 1. Recolectar hardware, red, SO y software del equipo local
             Log(silent, "Recolectando especificaciones del equipo local...", ConsoleColor.Cyan);
-            Dictionary<string, object> payload = CollectLocalMachineData();
+            Dictionary<string, object> payload = CollectLocalMachineData(serverUrl);
 
             if (!silent)
             {
@@ -122,8 +123,9 @@ namespace AndesAgent
             catch (WebException wex)
             {
                 string detail = ReadWebExceptionBody(wex);
-                Log(silent, "[ERROR] Fallo al sincronizar: " + wex.Message, ConsoleColor.Red);
-                if (!string.IsNullOrEmpty(detail))
+                string serverMsg = ExtractJsonMessage(detail);
+                Log(silent, "[ERROR] Fallo al sincronizar: " + (!string.IsNullOrEmpty(serverMsg) ? serverMsg : wex.Message), ConsoleColor.Red);
+                if (!string.IsNullOrEmpty(detail) && string.IsNullOrEmpty(serverMsg))
                     Log(silent, "Detalle: " + detail, ConsoleColor.DarkGray);
                 WaitExit(silent, noWait, true);
                 return 1;
@@ -209,16 +211,18 @@ namespace AndesAgent
         // ------------------------------------------------------------------
         // RECOLECCION OPTIMIZADA DE DATOS LOCALES
         // ------------------------------------------------------------------
-        private static Dictionary<string, object> CollectLocalMachineData()
+        private static Dictionary<string, object> CollectLocalMachineData(string serverUrl)
         {
             string csDnsHost = "";
+            string csUser = "";
             string manufacturer = "GENERICO";
             string model = "ESTANDAR";
             double totalRamBytes = 0;
 
-            foreach (ManagementObject mo in QueryWmi("root\\CIMV2", "SELECT DNSHostName, Manufacturer, Model, TotalPhysicalMemory FROM Win32_ComputerSystem"))
+            foreach (ManagementObject mo in QueryWmi("root\\CIMV2", "SELECT DNSHostName, UserName, Manufacturer, Model, TotalPhysicalMemory FROM Win32_ComputerSystem"))
             {
                 csDnsHost = SafeStr(mo["DNSHostName"]);
+                csUser = SafeStr(mo["UserName"]);
                 string mfg = SafeStr(mo["Manufacturer"]);
                 string mdl = SafeStr(mo["Model"]);
                 if (!string.IsNullOrEmpty(mfg)) manufacturer = mfg;
@@ -226,6 +230,9 @@ namespace AndesAgent
                 totalRamBytes = SafeDouble(mo["TotalPhysicalMemory"]);
                 break;
             }
+
+            if (totalRamBytes <= 0)
+                totalRamBytes = GetPhysicalMemoryBytesFallback();
 
             // Respaldo rapido de fabricante/modelo desde Registro si WMI fallo
             if (manufacturer == "GENERICO" || model == "ESTANDAR")
@@ -293,7 +300,7 @@ namespace AndesAgent
             // Red local principal (IPv4 + MAC)
             string ipAddress = "";
             string macAddress = "";
-            DetectPrimaryNetwork(out ipAddress, out macAddress);
+            DetectPrimaryNetwork(serverUrl, out ipAddress, out macAddress);
 
             // Tipo de chasis (All in One / Mini / Laptop / Desktop)
             string chassisType = DetectChassisType(model, hostname);
@@ -306,6 +313,13 @@ namespace AndesAgent
 
             // Software clave instalado
             string installedSoftware = DetectInstalledSoftware();
+
+            string loggedUser = Environment.UserName ?? "";
+            if (!string.IsNullOrEmpty(csUser))
+            {
+                string[] uParts = csUser.Split('\\');
+                loggedUser = uParts[uParts.Length - 1].Trim();
+            }
 
             return new Dictionary<string, object>
             {
@@ -324,7 +338,7 @@ namespace AndesAgent
                 { "os_version", osVersion },
                 { "antivirus", antivirus },
                 { "chassis_type", chassisType },
-                { "logged_user", Environment.UserName ?? "" },
+                { "logged_user", loggedUser },
                 { "installed_software", installedSoftware },
                 { "printers", printers },
                 { "origen", "Portable-Exe" }
@@ -437,12 +451,30 @@ namespace AndesAgent
             return fallbackVersion;
         }
 
-        private static void DetectPrimaryNetwork(out string ipOut, out string macOut)
+        private static string GetRouteLocalIp(string serverUrl)
+        {
+            try
+            {
+                Uri uri = new Uri(serverUrl);
+                using (Socket socket = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp))
+                {
+                    socket.Connect(uri.Host, uri.Port > 0 ? uri.Port : 80);
+                    IPEndPoint ep = socket.LocalEndPoint as IPEndPoint;
+                    if (ep != null && !IPAddress.IsLoopback(ep.Address))
+                        return ep.Address.ToString();
+                }
+            }
+            catch { }
+            return "";
+        }
+
+        private static void DetectPrimaryNetwork(string serverUrl, out string ipOut, out string macOut)
         {
             ipOut = "";
             macOut = "";
 
             string[] virtualMarkers = { "virtual", "vmware", "vbox", "vethernet", "hyper-v", "tap-", "wintun", "zerotier", "hamachi", "radmin", "bluetooth", "npcap" };
+            string routeIp = GetRouteLocalIp(serverUrl);
 
             try
             {
@@ -452,7 +484,6 @@ namespace AndesAgent
                              && n.NetworkInterfaceType != NetworkInterfaceType.Tunnel)
                     .ToList();
 
-                NetworkInterface chosen = null;
                 int bestScore = -1;
 
                 foreach (NetworkInterface nic in candidates)
@@ -466,8 +497,10 @@ namespace AndesAgent
                     string desc = ((nic.Description ?? "") + " " + (nic.Name ?? "")).ToLowerInvariant();
                     bool isVirtual = virtualMarkers.Any(m => desc.Contains(m));
                     bool hasGateway = props.GatewayAddresses.Any(g => g.Address.AddressFamily == AddressFamily.InterNetwork && g.Address.ToString() != "0.0.0.0");
+                    bool matchesRoute = !string.IsNullOrEmpty(routeIp) && ipv4.Address.ToString() == routeIp;
 
                     int score = 0;
+                    if (matchesRoute) score += 50;
                     if (!isVirtual) score += 10;
                     if (hasGateway) score += 5;
                     if (nic.NetworkInterfaceType == NetworkInterfaceType.Ethernet) score += 2;
@@ -475,10 +508,9 @@ namespace AndesAgent
                     if (score > bestScore)
                     {
                         bestScore = score;
-                        chosen = nic;
                         ipOut = ipv4.Address.ToString();
                         byte[] bytes = nic.GetPhysicalAddress().GetAddressBytes();
-                        macOut = bytes.Length > 0 ? string.Join(":", bytes.Select(b => b.ToString("X2")).ToArray()) : "";
+                        macOut = bytes.Length == 6 ? string.Join(":", bytes.Select(b => b.ToString("X2")).ToArray()) : "";
                     }
                 }
             }
@@ -653,6 +685,51 @@ namespace AndesAgent
             {
                 return reader.ReadToEnd();
             }
+        }
+
+        [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+        private class MEMORYSTATUSEX
+        {
+            public uint dwLength;
+            public uint dwMemoryLoad;
+            public ulong ullTotalPhys;
+            public ulong ullAvailPhys;
+            public ulong ullTotalPageFile;
+            public ulong ullAvailPageFile;
+            public ulong ullTotalVirtual;
+            public ulong ullAvailVirtual;
+            public ulong ullAvailExtendedVirtual;
+            public MEMORYSTATUSEX() { dwLength = (uint)Marshal.SizeOf(typeof(MEMORYSTATUSEX)); }
+        }
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+        [return: MarshalAs(UnmanagedType.Bool)]
+        private static extern bool GlobalMemoryStatusEx([In, Out] MEMORYSTATUSEX lpBuffer);
+
+        private static double GetPhysicalMemoryBytesFallback()
+        {
+            try
+            {
+                MEMORYSTATUSEX mem = new MEMORYSTATUSEX();
+                if (GlobalMemoryStatusEx(mem))
+                    return (double)mem.ullTotalPhys;
+            }
+            catch { }
+            return 0;
+        }
+
+        private static string ExtractJsonMessage(string json)
+        {
+            if (string.IsNullOrEmpty(json)) return "";
+            try
+            {
+                JavaScriptSerializer ser = new JavaScriptSerializer();
+                Dictionary<string, object> dict = ser.Deserialize<Dictionary<string, object>>(json);
+                if (dict != null && dict.ContainsKey("message"))
+                    return SafeStr(dict["message"]);
+            }
+            catch { }
+            return "";
         }
 
         private static string ReadWebExceptionBody(WebException ex)

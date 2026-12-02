@@ -87,7 +87,7 @@ class AgentController extends Controller
 
         $hostname     = mb_strtoupper(trim($validated['hostname']));
         $serialNumber = trim($validated['serial_number'] ?? '');
-        $macAddress   = strtoupper(trim($validated['mac_address'] ?? ''));
+        $macAddress   = substr(strtoupper(trim($validated['mac_address'] ?? '')), 0, 17);
         $ipAddress    = trim($validated['ip_address'] ?? '');
         $loggedUser   = trim($validated['logged_user'] ?? '');
 
@@ -107,12 +107,14 @@ class AgentController extends Controller
             if (empty($marcaNombre) || in_array($marcaNombre, ['SYSTEM MANUFACTURER', 'TO BE FILLED BY O.E.M.'])) {
                 $marcaNombre = 'GENÉRICO';
             }
+            $marcaNombre = mb_substr($marcaNombre, 0, 50);
             $marca = Marca::firstOrCreate(['nombre_marca' => $marcaNombre]);
 
             $modeloNombre = mb_strtoupper(trim($validated['model'] ?? 'ESTÁNDAR'));
             if (empty($modeloNombre) || in_array($modeloNombre, ['SYSTEM PRODUCT NAME', 'TO BE FILLED BY O.E.M.'])) {
                 $modeloNombre = 'ESTÁNDAR';
             }
+            $modeloNombre = mb_substr($modeloNombre, 0, 100);
             $modelo = Modelo::firstOrCreate([
                 'nombre_modelo' => $modeloNombre,
                 'marca_id'      => $marca->id
@@ -123,9 +125,9 @@ class AgentController extends Controller
             $soEdicion = trim($validated['os_edition'] ?? 'Pro');
             $soVersion = trim($validated['os_version'] ?? '10/11');
             $so = SistemaOperativo::firstOrCreate([
-                'nombre_so' => substr($soNombre, 0, 50),
-                'edicion'   => substr($soEdicion, 0, 50),
-                'version'   => substr($soVersion, 0, 20),
+                'nombre_so' => mb_substr($soNombre, 0, 50),
+                'edicion'   => mb_substr($soEdicion, 0, 50),
+                'version'   => mb_substr($soVersion, 0, 20),
             ]);
 
             // 3. Hardware (Procesador, RAM, Almacenamiento)
@@ -138,10 +140,10 @@ class AgentController extends Controller
             }
 
             $hardware = Hardware::firstOrCreate([
-                'procesador'          => substr($procesador, 0, 100),
+                'procesador'          => mb_substr($procesador, 0, 100),
                 'ram_gb'              => $ramGb,
                 'almacenamiento_gb'   => $storageGb,
-                'tipo_almacenamiento' => substr($storageType, 0, 20),
+                'tipo_almacenamiento' => mb_substr($storageType, 0, 20),
             ]);
 
             // 4. Tipo de Equipo (Desktop, Laptop, AIO, Mini)
@@ -158,8 +160,10 @@ class AgentController extends Controller
                 $tipoEquipo = TipoEquipo::where('nombre_tipo', 'like', '%PC%')->first() ?: TipoEquipo::first();
             }
 
-            // 5. Oficina por defecto para nuevos equipos
-            $oficinaDefault = Oficina::where('nombre_oficina', 'like', '%TI%')->first() ?: Oficina::first();
+            // 5. Oficina por defecto para nuevos equipos (priorizar oficina exacta "TI")
+            $oficinaDefault = Oficina::whereRaw('UPPER(TRIM(nombre_oficina)) = ?', ['TI'])->first()
+                ?: Oficina::where('nombre_oficina', 'like', '%TI%')->first()
+                ?: Oficina::first();
 
             // 6. Búsqueda y Emparejamiento de Equipo
             $equipo = null;
@@ -234,20 +238,29 @@ class AgentController extends Controller
                     $updateData['numero_serie'] = $serialNumber;
                 }
                 if (!empty($validated['antivirus'])) {
-                    $updateData['antivirus'] = substr(trim($validated['antivirus']), 0, 100);
+                    $updateData['antivirus'] = mb_substr(trim($validated['antivirus']), 0, 100);
                 }
                 if (!empty($validated['installed_software'])) {
                     $updateData['programas_instalados'] = $validated['installed_software'];
                 }
 
-                // Anotar última sincronización en observaciones sin borrar el contenido previo
+                // Anotar última sincronización e impresoras evitando duplicar líneas previas del agente
                 $obsOriginal = $equipo->observacion ?? '';
-                $cleanObs = preg_replace('/\[Andes-Agent: Sincronizado.*?\]/s', '', $obsOriginal);
-                $updateData['observacion'] = trim($cleanObs . "\n[Andes-Agent: Sincronizado el {$fechaSync} por {$loggedUser}]" . $printersInfo);
+                $cleanObs = preg_replace('/\r?\n?\[Andes-Agent:\s*(?:Sincronizado|Registrado)[^\]]*\]/u', '', $obsOriginal);
+                $cleanObs = preg_replace('/\r?\n?\[Impresoras detectadas\]:[^\r\n]*/u', '', $cleanObs);
+                $updateData['observacion'] = trim(trim($cleanObs) . "\n[Andes-Agent: Sincronizado el {$fechaSync} por {$loggedUser}]" . $printersInfo);
 
                 $equipo->update($updateData);
                 $action = 'updated';
             } else {
+                if (!$oficinaDefault || !$tipoEquipo) {
+                    DB::rollBack();
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Faltan catálogos base (Oficinas o Tipos de Equipo) para registrar equipos nuevos.'
+                    ], 422);
+                }
+
                 // Crear nuevo equipo detectado por el agente
                 $equipo = Equipo::create([
                     'nombre_dispositivo'   => $hostname,
@@ -260,7 +273,7 @@ class AgentController extends Controller
                     'hardware_id'          => $hardware->id,
                     'modelo_id'            => $modelo->id,
                     'sistemaoperativo_id'  => $so->id,
-                    'antivirus'            => !empty($validated['antivirus']) ? substr(trim($validated['antivirus']), 0, 100) : null,
+                    'antivirus'            => !empty($validated['antivirus']) ? mb_substr(trim($validated['antivirus']), 0, 100) : null,
                     'programas_instalados' => $validated['installed_software'] ?? null,
                     'observacion'          => "[Andes-Agent: Registrado automáticamente el {$fechaSync} por {$loggedUser}]" . $printersInfo,
                 ]);
