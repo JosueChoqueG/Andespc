@@ -11,7 +11,7 @@
 
 [CmdletBinding()]
 param (
-    [string]$ServerUrl   = "http://192.168.18.20:8000",
+    [string]$ServerUrl   = "http://192.168.99.134:8000",
     [string]$Token       = "andes_secret_agent_token_2026",
     [switch]$ScanNetwork = $false,
     [string]$Subnet      = "",
@@ -38,7 +38,9 @@ function Write-AgentLog {
 # FUNCION: Recolectar informacion profunda de la maquina local
 # -------------------------------------------------------------
 function Get-LocalMachineData {
-    $hostname = $env:COMPUTERNAME
+    # [System.Net.Dns]::GetHostName() obtiene el nombre completo (>15 caracteres), a diferencia de $env:COMPUTERNAME (NetBIOS limitado a 15)
+    $hostname = try { [System.Net.Dns]::GetHostName() } catch { $env:COMPUTERNAME }
+    if ([string]::IsNullOrWhiteSpace($hostname)) { $hostname = $env:COMPUTERNAME }
     $loggedUser = [System.Environment]::UserName
 
     $cs = Get-CimInstance Win32_ComputerSystem -ErrorAction SilentlyContinue
@@ -369,7 +371,7 @@ if (-not $ScanNetwork) {
             $parts = $localIp.Split('.')
             $subnetTarget = "$($parts[0]).$($parts[1]).$($parts[2])"
         } else {
-            $subnetTarget = "192.168.18"
+            $subnetTarget = "192.168.99"
         }
     }
 

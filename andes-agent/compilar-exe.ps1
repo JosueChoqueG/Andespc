@@ -8,9 +8,9 @@ param (
     [string]$NombreExe = "agente-alpaca.exe",
     [string]$Icono     = "agente-alpaca.ico",
     [string]$Modo      = "Silencioso",
-    [string]$ServerUrl = "http://192.168.18.20:8000",
+    [string]$ServerUrl = "http://192.168.99.134:8000",
     [string]$Token     = "andes_secret_agent_token_2026",
-    [switch]$ModoRed   = $true
+    [switch]$ModoRed   = $false
 )
 
 $scriptDir = $PSScriptRoot
