@@ -178,7 +178,7 @@ class EquipoController extends Controller
             return view('admin.equipos.partials.modal-create', compact('oficinas', 'tipos', 'hardwares', 'modelos', 'sistemas', 'responsables'))->render();
         }
 
-        return view('admin.equipos.create', compact('oficinas', 'tipos', 'hardwares', 'modelos', 'sistemas', 'responsables'));
+        return redirect()->route('equipos.index');
     }
 
 
@@ -248,7 +248,7 @@ class EquipoController extends Controller
         if ($request->ajax()) {
             return view('admin.equipos.partials.modal-show', compact('equipo'))->render();
         }
-        return view('admin.equipos.show', compact('equipo'));
+        return redirect()->route('equipos.index');
     }
 
     public function edit(Request $request, Equipo $equipo)
@@ -264,7 +264,7 @@ class EquipoController extends Controller
             return view('admin.equipos.partials.modal-edit', compact('equipo', 'oficinas', 'tipoequipos', 'hardwares', 'modelos', 'sistemas', 'responsables'))->render();
         }
 
-        return view('admin.equipos.edit', compact('equipo', 'oficinas', 'tipoequipos', 'hardwares', 'modelos', 'sistemas', 'responsables'));
+        return redirect()->route('equipos.index');
     }
 
     public function update(Request $request, Equipo $equipo)

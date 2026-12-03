@@ -40,9 +40,13 @@ class InformeImpresoraController extends Controller
     /**
      * Muestra el formulario para crear un nuevo informe.
      */
-    public function create(Impresora $impresora)
+    public function create(Request $request, Impresora $impresora)
     {
         $tecnico = Auth::user()->name ?? 'Josue Choque Gomez';
+
+        if ($request->ajax()) {
+            return view('admin.informe-impresora.partials.modal-create', compact('impresora', 'tecnico'));
+        }
 
         return view('admin.informe-impresora.create', compact('impresora', 'tecnico'));
     }
@@ -74,6 +78,12 @@ class InformeImpresoraController extends Controller
         ]);
 
         if ($validator->fails()) {
+            if ($request->ajax()) {
+                return response()->json([
+                    'success' => false,
+                    'errors'  => $validator->errors(),
+                ], 422);
+            }
             return redirect()->back()->withErrors($validator)->withInput();
         }
 
@@ -95,6 +105,14 @@ class InformeImpresoraController extends Controller
         }
 
         $informe = InformeImpresora::create($data);
+
+        if ($request->ajax()) {
+            return response()->json([
+                'success'    => true,
+                'message'    => 'Informe técnico registrado correctamente.',
+                'informe_id' => $informe->id,
+            ]);
+        }
 
         return redirect()->route('admin.informes-impresora.show', $informe->id)
             ->with('success', 'Informe registrado correctamente.');

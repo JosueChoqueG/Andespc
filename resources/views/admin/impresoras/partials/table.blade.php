@@ -197,10 +197,12 @@
                                 title="Historial de Mantenimientos">
                             <i class="bi bi-clock-history"></i>
                         </button>
-                        <a href="{{ route('admin.informes-impresora.create', $impresora->id) }}" target="_blank" 
-                           class="btn btn-light btn-action-compact text-success border-end" title="Nuevo Informe">
-                            <i class="bi bi-file-earmark-text"></i> 
-                        </a>
+                        <button type="button" class="btn btn-light btn-action-compact text-success border-end btn-modal-impresora"
+                                data-bs-toggle="modal" data-bs-target="#modalImpresora"
+                                data-url="{{ route('admin.informes-impresora.create', $impresora->id) }}" data-size="modal-lg"
+                                title="Nuevo Informe">
+                            <i class="bi bi-file-earmark-text"></i>
+                        </button>
                         <a href="{{ route('admin.impresoras.hoja-vida', $impresora->id) }}" 
                            class="btn btn-light btn-action-compact text-danger" title="Descargar Hoja de Vida (PDF)" target="_blank">
                             <i class="bi bi-file-earmark-pdf"></i>

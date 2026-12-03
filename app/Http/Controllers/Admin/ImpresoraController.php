@@ -210,7 +210,7 @@ class ImpresoraController extends Controller
             return view('admin.impresoras.partials.modal-show', compact('impresora'))->render();
         }
 
-        return view('admin.impresoras.show', compact('impresora'));
+        return redirect()->route('admin.impresoras.index');
     }
 
     /**
@@ -226,7 +226,7 @@ class ImpresoraController extends Controller
             return view('admin.impresoras.partials.modal-edit', compact('impresora', 'oficinas', 'responsables'))->render();
         }
 
-        return view('admin.impresoras.edit', compact('impresora', 'oficinas', 'responsables'));
+        return redirect()->route('admin.impresoras.index');
     }
 
     /**

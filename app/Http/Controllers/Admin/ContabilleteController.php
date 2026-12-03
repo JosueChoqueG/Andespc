@@ -155,7 +155,7 @@ class ContabilleteController extends Controller
             return view('admin.contabilletes.partials.modal-create', compact('oficinas', 'responsables'))->render();
         }
 
-        return view('admin.contabilletes.create', compact('oficinas', 'responsables'));
+        return redirect()->route('admin.contabilletes.index');
     }
 
     /**
@@ -215,7 +215,7 @@ class ContabilleteController extends Controller
             return view('admin.contabilletes.partials.modal-show', compact('contabillete'))->render();
         }
 
-        return view('admin.contabilletes.show', compact('contabillete'));
+        return redirect()->route('admin.contabilletes.index');
     }
 
     /**
@@ -231,7 +231,7 @@ class ContabilleteController extends Controller
             return view('admin.contabilletes.partials.modal-edit', compact('contabillete', 'oficinas', 'responsables'))->render();
         }
 
-        return view('admin.contabilletes.edit', compact('contabillete', 'oficinas', 'responsables'));
+        return redirect()->route('admin.contabilletes.index');
     }
 
     /**

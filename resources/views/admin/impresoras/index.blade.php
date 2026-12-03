@@ -563,9 +563,9 @@ document.addEventListener('DOMContentLoaded', function() {
         cargarModalImpresora(btn);
     });
 
-    // Envío asíncrono para formularios de modal (Crear y Editar Impresoras)
+    // Envío asíncrono para formularios de modal (Crear, Editar e Informes de Impresoras)
     document.addEventListener('submit', function (e) {
-        const formEl = e.target.closest('#form-crear-impresora-modal, #form-editar-impresora-modal');
+        const formEl = e.target.closest('#form-crear-impresora-modal, #form-editar-impresora-modal, #form-crear-informe-modal');
         if (!formEl) return;
 
         e.preventDefault();

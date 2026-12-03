@@ -145,7 +145,7 @@ class TermicaController extends Controller
             return view('admin.termicas.partials.modal-create', compact('oficinas', 'responsables'))->render();
         }
 
-        return view('admin.termicas.create', compact('oficinas', 'responsables'));
+        return redirect()->route('admin.termicas.index');
     }
 
     /**
@@ -208,7 +208,7 @@ class TermicaController extends Controller
             return view('admin.termicas.partials.modal-show', compact('termica'))->render();
         }
 
-        return view('admin.termicas.show', compact('termica'));
+        return redirect()->route('admin.termicas.index');
     }
 
     /**
@@ -224,7 +224,7 @@ class TermicaController extends Controller
             return view('admin.termicas.partials.modal-edit', compact('termica', 'oficinas', 'responsables'))->render();
         }
 
-        return view('admin.termicas.edit', compact('termica', 'oficinas', 'responsables'));
+        return redirect()->route('admin.termicas.index');
     }
 
     /**
