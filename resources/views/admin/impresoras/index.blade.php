@@ -556,6 +556,29 @@ document.addEventListener('DOMContentLoaded', function() {
     }
 
     document.addEventListener('click', function (e) {
+        const addProcBtn = e.target.closest('.btn-add-proc-modal');
+        if (addProcBtn) {
+            const c = document.getElementById('modal-procedimientos-container');
+            if (!c) return;
+            const n = c.querySelectorAll('.modal-proc-item').length + 1;
+            const div = document.createElement('div');
+            div.className = 'd-flex gap-1.5 mb-1.5 modal-proc-item';
+            div.innerHTML = `<span class="badge bg-secondary d-flex align-items-center justify-content-center modal-proc-num" style="min-width:24px;font-size:0.72rem;">${n}</span><input type="text" name="procedimientos[]" class="form-control form-control-sm" placeholder="Nuevo paso realizado..."><button type="button" class="btn btn-outline-danger btn-sm py-0 px-1.5 btn-remove-proc-modal" title="Eliminar paso"><i class="bi bi-trash" style="font-size:0.75rem;"></i></button>`;
+            c.appendChild(div);
+            div.querySelector('input').focus();
+            return;
+        }
+
+        const removeProcBtn = e.target.closest('.btn-remove-proc-modal');
+        if (removeProcBtn) {
+            const c = document.getElementById('modal-procedimientos-container');
+            if (c && c.querySelectorAll('.modal-proc-item').length > 1) {
+                removeProcBtn.closest('.modal-proc-item').remove();
+                c.querySelectorAll('.modal-proc-num').forEach((b, i) => b.textContent = i + 1);
+            }
+            return;
+        }
+
         const btn = e.target.closest('.btn-modal-impresora');
         if (!btn) return;
 
