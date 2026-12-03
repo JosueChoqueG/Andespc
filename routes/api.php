@@ -10,7 +10,7 @@ use App\Http\Controllers\Api\AgentController;
 | Rutas para la comunicación de agentes cliente (Andes-Agent) y servicios externos.
 */
 
-Route::prefix('v1/agent')->group(function () {
+Route::prefix('v1/agent')->middleware('throttle:60,1')->group(function () {
     Route::get('/ping', [AgentController::class, 'ping']);
     Route::post('/sync', [AgentController::class, 'sync']);
 });

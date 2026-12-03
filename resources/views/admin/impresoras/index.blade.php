@@ -37,6 +37,10 @@
                             <!-- Dropdown de autocompletado flotante -->
                             <ul id="autocomplete-dropdown" class="dropdown-menu shadow-lg w-100 mt-1 py-1 border border-light" style="display: none; position: absolute; top: 100%; left: 0; z-index: 1055; max-height: 300px; overflow-y: auto; border-radius: 8px;"></ul>
                         </div>
+                        @php
+                            /** @var \Illuminate\Database\Eloquent\Collection<int, \App\Models\Agencia> $agencias */
+                            /** @var \Illuminate\Database\Eloquent\Collection<int, \App\Models\Oficina> $oficinas */
+                        @endphp
                         <div class="col-md-2 col-sm-4 col-12">
                             <select name="agencia_id" id="filtroAgencia" class="form-select form-select-sm select2">
                                 <option value="">Agencias</option>
@@ -59,6 +63,10 @@
                                 @endforeach
                             </select>
                         </div>
+                        @php
+                            /** @var \Illuminate\Database\Eloquent\Collection<int, \App\Models\Agencia> $agencias */
+                            /** @var \Illuminate\Database\Eloquent\Collection<int, \App\Models\Oficina> $oficinas */
+                        @endphp
                         <div class="col-md-2 col-sm-4 col-12">
                             <select name="estado_impresora" id="filtroEstado" class="form-select form-select-sm">
                                 <option value="">Estados</option>

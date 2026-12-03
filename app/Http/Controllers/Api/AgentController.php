@@ -303,8 +303,8 @@ class AgentController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Error en Andes-Agent sync: ' . $e->getMessage(), [
-                'exception' => $e,
-                'request'   => $request->all()
+                'hostname'   => $hostname,
+                'ip_address' => $ipAddress,
             ]);
 
             return response()->json([
