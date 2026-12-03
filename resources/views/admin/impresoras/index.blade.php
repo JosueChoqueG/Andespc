@@ -546,6 +546,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     dropdownParent: $(modalEl)
                 });
             }
+
+            const createForm = modalEl.querySelector('#form-crear-impresora-modal');
+            if (createForm) {
+                aplicarEspecificacionesModelo(createForm);
+            }
         })
         .catch(error => {
             if (modalContent) {
@@ -562,6 +567,40 @@ document.addEventListener('DOMContentLoaded', function() {
             abrirModal(modalEl, 'modal-sm');
         });
     }
+
+    const MODELOS_IMPRESORA_PRESETS = {
+        'M2640':     { velocidad: '40 ppm', consumible: 'TK-1175', tipo: 'Toner', capacidad: '12000' },
+        'M3655idn':  { velocidad: '55 ppm', consumible: 'TK-3182', tipo: 'Toner', capacidad: '25000' },
+        'MA4500ix':  { velocidad: '45 ppm', consumible: 'TK-3204', tipo: 'Toner', capacidad: '40000' },
+        'M4500ix':   { velocidad: '45 ppm', consumible: 'TK-3204', tipo: 'Toner', capacidad: '40000' },
+        'MA5500ifx': { velocidad: '55 ppm', consumible: 'TK-3432', tipo: 'Toner', capacidad: '40000' },
+    };
+
+    function aplicarEspecificacionesModelo(formEl) {
+        if (!formEl) return;
+        const modeloSelect = formEl.querySelector('select[name="modelo_impresora"]');
+        if (!modeloSelect) return;
+
+        const spec = MODELOS_IMPRESORA_PRESETS[modeloSelect.value];
+        if (!spec) return;
+
+        const velSelect  = formEl.querySelector('select[name="velocidad_impresion"]');
+        const consSelect = formEl.querySelector('select[name="modelo_consumible"]');
+        const tipoInput  = formEl.querySelector('input[name="tipo_consumible"]');
+        const capInput   = formEl.querySelector('input[name="capacidad_impresion"]');
+
+        if (velSelect)  velSelect.value  = spec.velocidad;
+        if (consSelect) consSelect.value = spec.consumible;
+        if (tipoInput)  tipoInput.value  = spec.tipo;
+        if (capInput)   capInput.value   = spec.capacidad;
+    }
+
+    document.addEventListener('change', function (e) {
+        const modeloSelect = e.target.closest('#form-crear-impresora-modal select[name="modelo_impresora"]');
+        if (modeloSelect) {
+            aplicarEspecificacionesModelo(modeloSelect.closest('form'));
+        }
+    });
 
     document.addEventListener('click', function (e) {
         const addProcBtn = e.target.closest('.btn-add-proc-modal');
