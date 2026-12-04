@@ -1,3 +1,7 @@
+@php
+    /** @var \App\Models\ServicioInternet $servicio */
+    /** @var \Illuminate\Database\Eloquent\Collection<int, \App\Models\Oficina> $oficinas */
+@endphp
 <div class="modal-header py-2 px-3 text-white border-0" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);">
     <div class="d-flex align-items-center gap-2">
         <div class="rounded-2 d-flex align-items-center justify-content-center" style="width: 32px; height: 32px; background: rgba(255,255,255,0.2);">

@@ -41,6 +41,10 @@
                                 </span>
                             </div>
                         </div>
+                        @php
+                            /** @var \Illuminate\Database\Eloquent\Collection<int, \App\Models\Agencia> $agencias */
+                            /** @var \Illuminate\Database\Eloquent\Collection<int, \App\Models\Oficina> $oficinas */
+                        @endphp
                         <div class="col-md-2 col-sm-4 col-12">
                             <select name="agencia_id" id="filtroAgencia" class="form-select form-select-sm select2">
                                 <option value="">Agencias</option>
@@ -63,6 +67,10 @@
                                 @endforeach
                             </select>
                         </div>
+                        @php
+                            /** @var \Illuminate\Database\Eloquent\Collection<int, \App\Models\Agencia> $agencias */
+                            /** @var \Illuminate\Database\Eloquent\Collection<int, \App\Models\Oficina> $oficinas */
+                        @endphp
                         <div class="col-md-2 col-sm-4 col-12">
                             <select name="tipo_instalacion" id="filtroTipo" class="form-select form-select-sm">
                                 <option value="">Tipos de servicio</option>
