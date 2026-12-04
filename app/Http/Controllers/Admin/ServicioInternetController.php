@@ -71,8 +71,7 @@ class ServicioInternetController extends Controller
 
     public function create()
     {
-        $oficinas = Oficina::all();
-        return view('admin.servicios-internet.create', compact('oficinas'));
+        return redirect()->route('admin.servicios-internet.index');
     }
 
     public function store(Request $request)
@@ -119,7 +118,7 @@ class ServicioInternetController extends Controller
             return view('admin.servicios-internet.partials.modal-edit', compact('servicio', 'oficinas'));
         }
 
-        return view('admin.servicios-internet.edit', compact('servicio', 'oficinas'));
+        return redirect()->route('admin.servicios-internet.index');
     }
 
     public function update(Request $request, ServicioInternet $servicio)
