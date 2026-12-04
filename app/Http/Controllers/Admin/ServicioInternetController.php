@@ -111,15 +111,20 @@ class ServicioInternetController extends Controller
             ->with('success', 'Servicio registrado correctamente');
     }
 
-    public function edit(ServicioInternet $servicio)
+    public function edit(Request $request, ServicioInternet $servicio)
     {
-        $oficinas = Oficina::all();
+        $oficinas = Oficina::orderBy('nombre_oficina')->get();
+
+        if ($request->ajax()) {
+            return view('admin.servicios-internet.partials.modal-edit', compact('servicio', 'oficinas'));
+        }
+
         return view('admin.servicios-internet.edit', compact('servicio', 'oficinas'));
     }
 
     public function update(Request $request, ServicioInternet $servicio)
     {
-        $request->validate([
+        $validated = $request->validate([
             'oficina_id'        => 'required|exists:oficinas,id',
             'megas_contratado'   => 'required|string|max:50',
             'tipo_instalacion'   => 'required|in:Fibra óptica,Radioenlace,RPC,Starlink',
@@ -131,17 +136,14 @@ class ServicioInternetController extends Controller
             'direccion_ip'       => 'nullable|ip',
         ]);
 
-        $servicio->update($request->only([
-            'oficina_id',
-            'megas_contratado',
-            'tipo_instalacion',
-            'nombre_proveedor',
-            'telefono_proveedor',
-            'contrasena_router',
-            'nombre_wifi',
-            'contrasena_wifi',
-            'direccion_ip',
-        ]));
+        $servicio->update($validated);
+
+        if ($request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Servicio actualizado correctamente.',
+            ]);
+        }
 
         return redirect()->route('admin.servicios-internet.index')
             ->with('success', 'Servicio actualizado correctamente');

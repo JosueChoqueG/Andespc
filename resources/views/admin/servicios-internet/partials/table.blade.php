@@ -86,9 +86,10 @@
                 </td>
                 <td class="px-4 py-3 text-center">
                     <div class="btn-group shadow-sm" role="group">
-                        <a href="{{ route('admin.servicios-internet.edit', $s) }}" class="btn btn-sm btn-outline-warning" title="Editar">
+                        <button type="button" class="btn btn-sm btn-outline-warning btn-editar-servicio"
+                                data-url="{{ route('admin.servicios-internet.edit', $s) }}" title="Editar">
                             <i class="bi bi-pencil"></i>
-                        </a>
+                        </button>
                         <form action="{{ route('admin.servicios-internet.destroy', $s) }}"
                               method="POST" class="d-inline form-eliminar"
                               onsubmit="return confirm('¿Está seguro de eliminar este servicio de internet?')">

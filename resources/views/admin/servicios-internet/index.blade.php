@@ -146,9 +146,16 @@
     </div>
 </div>
 
+{{-- MODAL — Editar Servicio de Internet --}}
+<div class="modal fade" id="modalEditarServicio" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered" style="max-width: 820px;">
+        <div class="modal-content shadow border-0" id="modalEditarServicioContent"></div>
+    </div>
+</div>
+
 @push('scripts')
 <style>
-    #modalCrear {
+    #modalCrear, #modalEditarServicio {
         z-index: 1060 !important;
     }
     .modal-backdrop {
@@ -343,6 +350,109 @@ document.addEventListener('DOMContentLoaded', function() {
             bsModal.show();
         }
     @endif
+
+    // 8. Modal Editar Servicio de Internet
+    const modalEditarEl = document.getElementById('modalEditarServicio');
+    const modalEditarContent = document.getElementById('modalEditarServicioContent');
+    if (modalEditarEl && modalEditarEl.parentElement !== document.body) {
+        document.body.appendChild(modalEditarEl);
+    }
+
+    document.addEventListener('click', function (e) {
+        const btnEdit = e.target.closest('.btn-editar-servicio');
+        if (btnEdit) {
+            e.preventDefault();
+            const url = btnEdit.getAttribute('data-url');
+            if (!url || !modalEditarEl || !modalEditarContent) return;
+
+            fetch(url, {
+                headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'text/html' }
+            })
+            .then(r => {
+                if (!r.ok) throw new Error('Error ' + r.status);
+                return r.text();
+            })
+            .then(html => {
+                modalEditarContent.innerHTML = html;
+                const bsModal = bootstrap.Modal.getInstance(modalEditarEl) || new bootstrap.Modal(modalEditarEl);
+                bsModal.show();
+
+                if (window.jQuery && $.fn.select2) {
+                    const $sel = $(modalEditarEl).find('select.select2');
+                    if ($sel.length) {
+                        $sel.select2({
+                            theme: 'bootstrap-5',
+                            dropdownParent: $('#modalEditarServicio'),
+                            width: '100%'
+                        });
+                    }
+                }
+            })
+            .catch(() => {
+                modalEditarContent.innerHTML = '<div class="modal-body text-center py-4 text-danger small">No se pudo cargar el formulario de edición.</div>';
+                const bsModal = bootstrap.Modal.getInstance(modalEditarEl) || new bootstrap.Modal(modalEditarEl);
+                bsModal.show();
+            });
+            return;
+        }
+
+        const btnPass = e.target.closest('.btn-toggle-pass');
+        if (btnPass) {
+            const input = btnPass.closest('.input-group')?.querySelector('input');
+            const icon = btnPass.querySelector('i');
+            if (input && icon) {
+                input.type = input.type === 'password' ? 'text' : 'password';
+                icon.classList.toggle('bi-eye');
+                icon.classList.toggle('bi-eye-slash');
+            }
+        }
+    });
+
+    document.addEventListener('submit', function (e) {
+        const form = e.target.closest('#form-editar-servicio-modal');
+        if (!form) return;
+
+        e.preventDefault();
+        const submitBtn = form.querySelector('button[type="submit"]');
+        const origHtml = submitBtn ? submitBtn.innerHTML : '';
+        if (submitBtn) {
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-1"></span>Guardando...';
+        }
+
+        const errBox = form.querySelector('#modal-servicio-errors');
+        if (errBox) { errBox.classList.add('d-none'); errBox.innerHTML = ''; }
+
+        fetch(form.action, {
+            method: 'POST',
+            headers: { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json' },
+            body: new FormData(form)
+        })
+        .then(async res => {
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) {
+                let msg = data.message || 'Error al actualizar el servicio.';
+                if (data.errors) {
+                    msg = Object.values(data.errors).flat().join('<br>');
+                }
+                if (errBox) {
+                    errBox.innerHTML = msg;
+                    errBox.classList.remove('d-none');
+                }
+                throw new Error(msg);
+            }
+            const bsModal = bootstrap.Modal.getInstance(modalEditarEl);
+            if (bsModal) bsModal.hide();
+            window.location.reload();
+        })
+        .catch(() => {})
+        .finally(() => {
+            if (submitBtn) {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = origHtml;
+            }
+        });
+    });
 });
 </script>
 @endpush
