@@ -58,8 +58,12 @@
                 </div>
                 <div class="col-md-4 col-sm-6">
                     <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Modelo <span class="text-danger">*</span></label>
-                    <input type="text" name="modelo_termica" class="form-control form-control-sm py-1"
-                           value="{{ old('modelo_termica') }}" placeholder="TM-T20III..." required>
+                    <select name="modelo_termica" class="form-select form-select-sm py-1" required>
+                        <option value="">Seleccione Modelo</option>
+                        @foreach(['M244A', 'M371A'] as $mod)
+                            <option value="{{ $mod }}" {{ old('modelo_termica') === $mod ? 'selected' : '' }}>{{ $mod }}</option>
+                        @endforeach
+                    </select>
                 </div>
                 <div class="col-md-4 col-sm-6">
                     <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Número de Serie <span class="text-danger">*</span></label>
@@ -132,9 +136,9 @@
                            value="{{ old('tipo_consumible', 'Rollo Térmico') }}" placeholder="Rollo Térmico">
                 </div>
                 <div class="col-md-6 col-sm-6">
-                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Capacidad Impresión</label>
-                    <input type="text" name="capacidad_impresion" class="form-control form-control-sm py-1"
-                           value="{{ old('capacidad_impresion') }}" placeholder="80mm x 80m">
+                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Capacidad Impresión (m)</label>
+                    <input type="number" name="capacidad_impresion" class="form-control form-control-sm py-1"
+                           value="{{ old('capacidad_impresion') }}" placeholder="30" min="0">
                 </div>
                 <div class="col-md-6 col-sm-6">
                     <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Contador Impresiones (Tickets)</label>

@@ -532,6 +532,11 @@ document.addEventListener('DOMContentLoaded', function() {
                     dropdownParent: $(modalEl)
                 });
             }
+
+            const createForm = modalEl.querySelector('#form-crear-termica-modal');
+            if (createForm) {
+                aplicarEspecificacionesModeloTermica(createForm);
+            }
         })
         .catch(error => {
             if (modalContent) {
@@ -548,6 +553,37 @@ document.addEventListener('DOMContentLoaded', function() {
             abrirModal(modalEl, 'modal-sm');
         });
     }
+
+    const MODELOS_TERMICA_PRESETS = {
+        'M244A': { velocidad: '250 mm/s', consumible: '80 mm', tipo: 'Rollo Térmico', capacidad: '30' },
+        'M371A': { velocidad: '300 mm/s', consumible: '80 mm', tipo: 'Rollo Térmico', capacidad: '30' },
+    };
+
+    function aplicarEspecificacionesModeloTermica(formEl) {
+        if (!formEl) return;
+        const modeloSelect = formEl.querySelector('select[name="modelo_termica"]');
+        if (!modeloSelect) return;
+
+        const spec = MODELOS_TERMICA_PRESETS[modeloSelect.value];
+        if (!spec) return;
+
+        const velInput  = formEl.querySelector('input[name="velocidad_impresion"]');
+        const consInput = formEl.querySelector('input[name="modelo_consumible"]');
+        const tipoInput = formEl.querySelector('input[name="tipo_consumible"]');
+        const capInput  = formEl.querySelector('input[name="capacidad_impresion"]');
+
+        if (velInput)  velInput.value  = spec.velocidad;
+        if (consInput) consInput.value = spec.consumible;
+        if (tipoInput) tipoInput.value = spec.tipo;
+        if (capInput)  capInput.value  = spec.capacidad;
+    }
+
+    document.addEventListener('change', function (e) {
+        const modeloSelect = e.target.closest('#form-crear-termica-modal select[name="modelo_termica"]');
+        if (modeloSelect) {
+            aplicarEspecificacionesModeloTermica(modeloSelect.closest('form'));
+        }
+    });
 
     document.addEventListener('click', function (e) {
         const btn = e.target.closest('.btn-modal-termica');
