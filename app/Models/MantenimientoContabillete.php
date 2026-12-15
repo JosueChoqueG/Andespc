@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +11,18 @@ class MantenimientoContabillete extends Model
 {
     use HasFactory;
 
-    protected $table = 'mantenimiento_contabillete';
+    protected $table = 'mantenimientos';
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope('mantenible_contabillete', function (Builder $builder) {
+            $builder->where('mantenible_type', 'contabillete');
+        });
+
+        static::creating(function (MantenimientoContabillete $m) {
+            $m->mantenible_type = 'contabillete';
+        });
+    }
 
     protected $fillable = [
         'contabillete_id',

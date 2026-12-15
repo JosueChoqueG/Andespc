@@ -71,7 +71,7 @@ class Impresora extends Model
 
     public function mantenimientos(): HasMany
     {
-        return $this->hasMany(MantenimientoImpresora::class, 'impresora_id');
+        return $this->hasMany(MantenimientoImpresora::class, 'mantenible_id');
     }
 
     // Scopes para búsquedas comunes
@@ -132,7 +132,7 @@ class Impresora extends Model
 
     public function ultimoMantenimiento()
     {
-        return $this->hasOne(MantenimientoImpresora::class, 'impresora_id')
+        return $this->hasOne(MantenimientoImpresora::class, 'mantenible_id')
             ->latest('fecha_mantenimiento');
     }
 

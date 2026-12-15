@@ -179,13 +179,13 @@
                         </button>
                         <button type="button" class="btn btn-light btn-action-compact text-primary border-end btn-modal-contabillete"
                                 data-bs-toggle="modal" data-bs-target="#modalContabillete"
-                                data-url="{{ route('admin.mantenimientos-contabillete.create', $contabillete->id) }}" data-size="modal-lg"
+                                data-url="{{ route('admin.mantenimientos.create') }}" data-size="modal-lg"
                                 title="Registrar Mantenimiento">
                             <i class="bi bi-tools"></i>
                         </button>
                         <button type="button" class="btn btn-light btn-action-compact text-secondary border-end btn-modal-contabillete"
                                 data-bs-toggle="modal" data-bs-target="#modalContabillete"
-                                data-url="{{ route('admin.mantenimientos-contabillete.historial', $contabillete->id) }}" data-size="modal-lg"
+                                data-url="{{ route('admin.mantenimientos.index', ['mantenible_type' => 'contabillete']) }}" data-size="modal-lg"
                                 title="Historial de Mantenimientos">
                             <i class="bi bi-clock-history"></i>
                         </button>

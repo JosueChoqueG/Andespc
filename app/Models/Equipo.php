@@ -10,7 +10,7 @@ class Equipo extends Model
 {
     use HasFactory;
 
-    protected $table = 'equipos';
+    protected $table = 'computadoras';
     protected $casts = [
         'fecha_adquisicion' => 'date',
         'fecha_mantenimiento' => 'date',
@@ -73,13 +73,13 @@ class Equipo extends Model
     // Relación con mantenimientos
     public function mantenimientos()
     {
-        return $this->hasMany(MantenimientoPc::class)->orderBy('fecha_mantenimiento', 'desc');
+        return $this->hasMany(MantenimientoPc::class, 'mantenible_id')->orderBy('fecha_mantenimiento', 'desc');
     }
 
     // Último mantenimiento
     public function ultimoMantenimiento()
     {
-        return $this->hasOne(MantenimientoPc::class)->latestOfMany('fecha_mantenimiento');
+        return $this->hasOne(MantenimientoPc::class, 'mantenible_id')->latestOfMany('fecha_mantenimiento');
     }
 
     // Accesor para obtener el nombre completo del hardware

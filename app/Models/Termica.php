@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -11,7 +12,68 @@ class Termica extends Model
 {
     use HasFactory;
 
-    protected $table = 'termicas';
+    protected $table = 'impresoras';
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope('termica_pos', function (Builder $builder) {
+            $builder->where('tipo_impresora', 'Térmica POS');
+        });
+
+        static::creating(function (Termica $termica) {
+            $termica->tipo_impresora = 'Térmica POS';
+        });
+    }
+
+    public function getTipoTermicaAttribute()
+    {
+        return $this->attributes['tipo_impresora'] ?? null;
+    }
+
+    public function setTipoTermicaAttribute($value): void
+    {
+        $this->attributes['tipo_impresora'] = $value;
+    }
+
+    public function getMarcaTermicaAttribute()
+    {
+        return $this->attributes['marca_impresora'] ?? null;
+    }
+
+    public function setMarcaTermicaAttribute($value): void
+    {
+        $this->attributes['marca_impresora'] = $value;
+    }
+
+    public function getModeloTermicaAttribute()
+    {
+        return $this->attributes['modelo_impresora'] ?? null;
+    }
+
+    public function setModeloTermicaAttribute($value): void
+    {
+        $this->attributes['modelo_impresora'] = $value;
+    }
+
+    public function getSerieTermicaAttribute()
+    {
+        return $this->attributes['serie_impresora'] ?? null;
+    }
+
+    public function setSerieTermicaAttribute($value): void
+    {
+        $this->attributes['serie_impresora'] = $value;
+    }
+
+    public function getEstadoTermicaAttribute()
+    {
+        return $this->attributes['estado_impresora'] ?? null;
+    }
+
+    public function setEstadoTermicaAttribute($value): void
+    {
+        $this->attributes['estado_impresora'] = $value;
+    }
 
     protected $fillable = [
         'oficina_id',
@@ -65,7 +127,7 @@ class Termica extends Model
 
     public function mantenimientos(): HasMany
     {
-        return $this->hasMany(MantenimientoTermica::class, 'termica_id');
+        return $this->hasMany(MantenimientoImpresora::class, 'mantenible_id');
     }
 
     // Scopes para búsquedas comunes
@@ -126,7 +188,7 @@ class Termica extends Model
 
     public function ultimoMantenimiento()
     {
-        return $this->hasOne(MantenimientoTermica::class, 'termica_id')
+        return $this->hasOne(MantenimientoImpresora::class, 'mantenible_id')
             ->latest('fecha_mantenimiento');
     }
 

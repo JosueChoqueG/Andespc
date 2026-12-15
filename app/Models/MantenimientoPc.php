@@ -3,6 +3,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -10,7 +11,18 @@ class MantenimientoPc extends Model
 {
     use HasFactory;
 
-    protected $table = 'mantenimiento_pc';  // ← Cambiado a singular
+    protected $table = 'mantenimientos';
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope('mantenible_equipo', function (Builder $builder) {
+            $builder->where('mantenible_type', 'equipo');
+        });
+
+        static::creating(function (MantenimientoPc $m) {
+            $m->mantenible_type = 'equipo';
+        });
+    }
     
     protected $fillable = [
         'equipo_id',

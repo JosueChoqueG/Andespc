@@ -52,7 +52,7 @@
                     <select name="tipo_impresora" class="form-select form-select-sm py-1" required>
                         <option value="">Seleccione</option>
                         @php
-                            $tipos = ['Inyección', 'Multifuncional', 'Escaner'];
+                            $tipos = ['Inyección', 'Multifuncional', 'Escaner', 'Térmica POS'];
                             $tipoActual = old('tipo_impresora', $impresora->tipo_impresora);
                         @endphp
                         @if($tipoActual && !in_array($tipoActual, $tipos))
@@ -126,7 +126,7 @@
                     <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Tipo Conexión</label>
                     <select name="tipo_conexion" class="form-select form-select-sm py-1">
                         <option value="">Seleccione</option>
-                        @foreach(['USB', 'WIFI', 'ETHERNET', 'WIFI-DIRECT'] as $con)
+                        @foreach(['USB', 'WIFI', 'ETHERNET', 'WIFI-DIRECT', 'SERIAL', 'BLUETOOTH'] as $con)
                             <option value="{{ $con }}" {{ old('tipo_conexion', $impresora->tipo_conexion) === $con ? 'selected' : '' }}>{{ $con }}</option>
                         @endforeach
                     </select>

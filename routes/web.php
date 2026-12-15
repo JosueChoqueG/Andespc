@@ -13,14 +13,10 @@ use App\Http\Controllers\Admin\ResponsableController;
 use App\Http\Controllers\Admin\EquipoController;
 use App\Http\Controllers\Admin\IncidenciaController;
 use App\Http\Controllers\Admin\ImpresoraController;
-use App\Http\Controllers\Admin\MantenimientoImpresoraController;
-use App\Http\Controllers\Admin\TermicaController;
-use App\Http\Controllers\Admin\MantenimientoTermicaController;
+use App\Http\Controllers\Admin\MantenimientoController;
 use App\Http\Controllers\Admin\ServicioInternetController;
 use App\Http\Controllers\Admin\DashboardController;
-use App\Http\Controllers\Admin\MantenimientoPcController;
 use App\Http\Controllers\Admin\ContabilleteController;
-use App\Http\Controllers\Admin\MantenimientoContabilleteController;
 use App\Http\Controllers\Admin\InformeImpresoraController;
 
 // Página de inicio (pública)
@@ -65,24 +61,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // CRUD IMPRESORAS
         Route::get('impresoras/sugerencias', [ImpresoraController::class, 'sugerencias'])->name('impresoras.sugerencias');
         Route::resource('impresoras', ImpresoraController::class);
+        Route::resource('mantenimientos', MantenimientoController::class);
+        Route::get('equipos/{equipo}/hoja-vida', [MantenimientoController::class, 'index'])->name('equipos.hoja-vida');
+        Route::get('equipos/{equipo}/hoja-vida/pdf', [MantenimientoController::class, 'index'])->name('equipos.hoja-vida.pdf');
 
         // MANTENIMIENTOS DE IMPRESORAS (renombrado)
-        Route::get('impresoras/{impresora}/mantenimientos/create', [MantenimientoImpresoraController::class, 'create'])
-            ->name('mantenimientos-impresora.create');
-        Route::post('impresoras/{impresora}/mantenimientos', [MantenimientoImpresoraController::class, 'store'])
-            ->name('mantenimientos-impresora.store');
-        Route::get('mantenimientos-impresora', [MantenimientoImpresoraController::class, 'index'])
-            ->name('mantenimientos-impresora.index');
-        Route::get('mantenimientos-impresora/{mantenimiento}', [MantenimientoImpresoraController::class, 'show'])
-            ->name('mantenimientos-impresora.show');
-        Route::get('mantenimientos-impresora/{mantenimiento}/edit', [MantenimientoImpresoraController::class, 'edit'])
-            ->name('mantenimientos-impresora.edit');
-        Route::put('mantenimientos-impresora/{mantenimiento}', [MantenimientoImpresoraController::class, 'update'])
-            ->name('mantenimientos-impresora.update');
-        Route::delete('mantenimientos-impresora/{mantenimiento}', [MantenimientoImpresoraController::class, 'destroy'])
-            ->name('mantenimientos-impresora.destroy');
-        Route::get('impresoras/{impresora}/mantenimientos/historial', [MantenimientoImpresoraController::class, 'historial'])
-            ->name('mantenimientos-impresora.historial');
 
         // HOJAS DE VIDA IMPRESORAS
         Route::get('impresoras/{id}/hoja-vida', [ImpresoraController::class, 'hojaVida'])
@@ -90,65 +73,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('impresoras/{id}/hoja-vida/pdf', [ImpresoraController::class, 'descargarHojaVidaPDF'])
             ->name('impresoras.hoja-vida.pdf');
             
-        Route::get('mantenimientos-impresora/{mantenimiento}/hoja-vida', [MantenimientoImpresoraController::class, 'generarHojaVida'])
-            ->name('impresoras.hoja-vida-mantenimiento');
-        Route::get('mantenimientos-impresora/{mantenimiento}/hoja-vida/pdf', [MantenimientoImpresoraController::class, 'descargarHojaVidaMantenimientoPDF'])
-            ->name('impresoras.hoja-vida-mantenimiento.pdf');
 
         // CRUD IMPRESORAS TÉRMICAS
-        Route::get('termicas/sugerencias', [TermicaController::class, 'sugerencias'])->name('termicas.sugerencias');
-        Route::resource('termicas', TermicaController::class);
 
         // MANTENIMIENTOS DE IMPRESORAS TÉRMICAS
-        Route::get('termicas/{termica}/mantenimientos/create', [MantenimientoTermicaController::class, 'create'])
-            ->name('mantenimientos-termica.create');
-        Route::post('termicas/{termica}/mantenimientos', [MantenimientoTermicaController::class, 'store'])
-            ->name('mantenimientos-termica.store');
-        Route::get('mantenimientos-termica', [MantenimientoTermicaController::class, 'index'])
-            ->name('mantenimientos-termica.index');
-        Route::get('mantenimientos-termica/{mantenimiento}', [MantenimientoTermicaController::class, 'show'])
-            ->name('mantenimientos-termica.show');
-        Route::get('mantenimientos-termica/{mantenimiento}/edit', [MantenimientoTermicaController::class, 'edit'])
-            ->name('mantenimientos-termica.edit');
-        Route::put('mantenimientos-termica/{mantenimiento}', [MantenimientoTermicaController::class, 'update'])
-            ->name('mantenimientos-termica.update');
-        Route::delete('mantenimientos-termica/{mantenimiento}', [MantenimientoTermicaController::class, 'destroy'])
-            ->name('mantenimientos-termica.destroy');
-        Route::get('termicas/{termica}/mantenimientos/historial', [MantenimientoTermicaController::class, 'historial'])
-            ->name('mantenimientos-termica.historial');
 
         // HOJAS DE VIDA IMPRESORAS TÉRMICAS
-        Route::get('termicas/{id}/hoja-vida', [TermicaController::class, 'hojaVida'])
-            ->name('termicas.hoja-vida');
-        Route::get('termicas/{id}/hoja-vida/pdf', [TermicaController::class, 'descargarHojaVidaPDF'])
-            ->name('termicas.hoja-vida.pdf');
             
-        Route::get('mantenimientos-termica/{mantenimiento}/hoja-vida', [MantenimientoTermicaController::class, 'generarHojaVida'])
-            ->name('termicas.hoja-vida-mantenimiento');
-        Route::get('mantenimientos-termica/{mantenimiento}/hoja-vida/pdf', [MantenimientoTermicaController::class, 'descargarHojaVidaMantenimientoPDF'])
-            ->name('termicas.hoja-vida-mantenimiento.pdf');
 
         // CRUD CONTADORAS DE BILLETES
         Route::get('contabilletes/sugerencias', [ContabilleteController::class, 'sugerencias'])->name('contabilletes.sugerencias');
         Route::resource('contabilletes', ContabilleteController::class);
 
         // MANTENIMIENTOS DE CONTADORAS DE BILLETES
-        Route::get('contabilletes/{contabillete}/mantenimientos/create', [MantenimientoContabilleteController::class, 'create'])
-            ->name('mantenimientos-contabillete.create');
-        Route::post('contabilletes/{contabillete}/mantenimientos', [MantenimientoContabilleteController::class, 'store'])
-            ->name('mantenimientos-contabillete.store');
-        Route::get('mantenimientos-contabillete', [MantenimientoContabilleteController::class, 'index'])
-            ->name('mantenimientos-contabillete.index');
-        Route::get('mantenimientos-contabillete/{mantenimiento}', [MantenimientoContabilleteController::class, 'show'])
-            ->name('mantenimientos-contabillete.show');
-        Route::get('mantenimientos-contabillete/{mantenimiento}/edit', [MantenimientoContabilleteController::class, 'edit'])
-            ->name('mantenimientos-contabillete.edit');
-        Route::put('mantenimientos-contabillete/{mantenimiento}', [MantenimientoContabilleteController::class, 'update'])
-            ->name('mantenimientos-contabillete.update');
-        Route::delete('mantenimientos-contabillete/{mantenimiento}', [MantenimientoContabilleteController::class, 'destroy'])
-            ->name('mantenimientos-contabillete.destroy');
-        Route::get('contabilletes/{contabillete}/mantenimientos/historial', [MantenimientoContabilleteController::class, 'historial'])
-            ->name('mantenimientos-contabillete.historial');
 
         // HOJAS DE VIDA CONTADORAS DE BILLETES
         Route::get('contabilletes/{id}/hoja-vida', [ContabilleteController::class, 'hojaVida'])
@@ -156,10 +93,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('contabilletes/{id}/hoja-vida/pdf', [ContabilleteController::class, 'descargarHojaVidaPDF'])
             ->name('contabilletes.hoja-vida.pdf');
             
-        Route::get('mantenimientos-contabillete/{mantenimiento}/hoja-vida', [MantenimientoContabilleteController::class, 'generarHojaVida'])
-            ->name('contabilletes.hoja-vida-mantenimiento');
-        Route::get('mantenimientos-contabillete/{mantenimiento}/hoja-vida/pdf', [MantenimientoContabilleteController::class, 'descargarHojaVidaMantenimientoPDF'])
-            ->name('contabilletes.hoja-vida-mantenimiento.pdf');
 
         // 📄 INFORMES DE IMPRESORAS
         Route::get('informes-impresora', [InformeImpresoraController::class, 'index'])
@@ -183,38 +116,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::resource('servicios-internet', ServicioInternetController::class)->parameters(['servicios-internet' => 'servicio']);
         Route::get('servicios-internet-export/excel',[ServicioInternetController::class, 'exportExcel'])->name('servicios-internet.excel');
             
-        // ============================================
-        // MANTENIMIENTOS DE EQUIPOS (PCs)
-        // ============================================
-        Route::get('equipos/{equipo}/mantenimientos/create', [MantenimientoPcController::class, 'create'])
-            ->name('mantenimientos-pc.create');
-        
-        Route::post('equipos/{equipo}/mantenimientos', [MantenimientoPcController::class, 'store'])
-            ->name('mantenimientos-pc.store');
-        
-        Route::get('mantenimientos/{mantenimiento}', [MantenimientoPcController::class, 'show'])
-            ->name('mantenimientos-pc.show');
-        
-        Route::delete('mantenimientos/{mantenimiento}', [MantenimientoPcController::class, 'destroy'])
-            ->name('mantenimientos-pc.destroy');
-        
-        Route::get('equipos/{equipo}/mantenimientos/historial', [MantenimientoPcController::class, 'historial'])
-            ->name('mantenimientos-pc.historial');
-        
-        // HOJAS DE VIDA
-        Route::get('equipos/{equipo}/hoja-vida', [MantenimientoPcController::class, 'generarHojaVidaEquipo'])
-            ->name('equipos.hoja-vida');
-        
-        Route::get('mantenimientos/{mantenimiento}/hoja-vida', [MantenimientoPcController::class, 'generarHojaVida'])
-            ->name('equipos.hoja-vida-mantenimiento');
-        
-        // DESCARGAS PDF
-        Route::get('equipos/{equipo}/hoja-vida/pdf', [MantenimientoPcController::class, 'descargarHojaVidaPDF'])
-            ->name('equipos.hoja-vida.pdf');
-        
-        Route::get('mantenimientos/{mantenimiento}/hoja-vida/pdf', [MantenimientoPcController::class, 'descargarHojaVidaMantenimientoPDF'])
-            ->name('equipos.hoja-vida-mantenimiento.pdf');
-
         // REPORTE EXCEL - EQUIPOS
         Route::get('equipos-export/excel', [EquipoController::class, 'exportarExcel'])
             ->name('equipos.exportar');
@@ -222,10 +123,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         // REPORTE EXCEL - IMPRESORAS
         Route::get('impresoras-export/excel', [ImpresoraController::class, 'exportarExcel'])
             ->name('impresoras.exportar');
-
-        // REPORTE EXCEL - TÉRMICAS
-        Route::get('termicas-export/excel', [TermicaController::class, 'exportarExcel'])
-            ->name('termicas.exportar');
 
         // REPORTE EXCEL - CONTADORAS DE BILLETES
         Route::get('contabilletes-export/excel', [ContabilleteController::class, 'exportarExcel'])

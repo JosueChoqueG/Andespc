@@ -58,7 +58,7 @@ class Contabillete extends Model
 
     public function mantenimientos(): HasMany
     {
-        return $this->hasMany(MantenimientoContabillete::class, 'contabillete_id');
+        return $this->hasMany(MantenimientoContabillete::class, 'mantenible_id');
     }
 
     // Scopes para búsquedas comunes
@@ -105,7 +105,7 @@ class Contabillete extends Model
 
     public function ultimoMantenimiento()
     {
-        return $this->hasOne(MantenimientoContabillete::class, 'contabillete_id')
+        return $this->hasOne(MantenimientoContabillete::class, 'mantenible_id')
             ->latest('fecha_mantenimiento');
     }
 

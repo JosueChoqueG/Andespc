@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +11,18 @@ class MantenimientoImpresora extends Model
 {
     use HasFactory;
 
-    protected $table = 'mantenimiento_impresora';
+    protected $table = 'mantenimientos';
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope('mantenible_impresora', function (Builder $builder) {
+            $builder->where('mantenible_type', 'impresora');
+        });
+
+        static::creating(function (MantenimientoImpresora $m) {
+            $m->mantenible_type = 'impresora';
+        });
+    }
 
     protected $fillable = [
         'impresora_id',

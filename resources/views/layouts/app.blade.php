@@ -535,9 +535,9 @@
                 </a>
             </div>
 
-            <a class="nav-link-main {{ Request::routeIs('admin.termicas.*') ? 'active-section' : '' }}" href="{{ route('admin.termicas.index') }}">
-                <div class="icon-box-white"><i class="bi bi-receipt text-warning fs-5"></i></div>
-                <span>Impresoras Térmicas</span>
+            <a class="nav-link-main {{ Request::routeIs('admin.mantenimientos.*') ? 'active-section' : '' }}" href="{{ route('admin.mantenimientos.index') }}">
+                <div class="icon-box-white"><i class="bi bi-tools text-warning fs-5"></i></div>
+                <span>Mantenimientos</span>
             </a>
             
             <a class="nav-link-main {{ Request::routeIs('admin.contabilletes.*') ? 'active-section' : '' }}" href="{{ route('admin.contabilletes.index') }}">

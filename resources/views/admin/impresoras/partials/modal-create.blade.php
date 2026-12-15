@@ -50,7 +50,7 @@
                     <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Tipo de Impresora <span class="text-danger">*</span></label>
                     <select name="tipo_impresora" class="form-select form-select-sm py-1" required>
                         <option value="">Seleccione</option>
-                        @foreach(['Inyección', 'Multifuncional', 'Escaner'] as $tipo)
+                        @foreach(['Inyección', 'Multifuncional', 'Escaner', 'Térmica POS'] as $tipo)
                             <option value="{{ $tipo }}" {{ old('tipo_impresora') === $tipo ? 'selected' : '' }}>{{ $tipo }}</option>
                         @endforeach
                     </select>
@@ -103,7 +103,7 @@
                     <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Tipo Conexión</label>
                     <select name="tipo_conexion" class="form-select form-select-sm py-1">
                         <option value="">Seleccione</option>
-                        @foreach(['USB', 'WIFI', 'ETHERNET', 'WIFI-DIRECT'] as $con)
+                        @foreach(['USB', 'WIFI', 'ETHERNET', 'WIFI-DIRECT', 'SERIAL', 'BLUETOOTH'] as $con)
                             <option value="{{ $con }}" {{ old('tipo_conexion') === $con ? 'selected' : '' }}>{{ $con }}</option>
                         @endforeach
                     </select>

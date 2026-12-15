@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -10,7 +11,18 @@ class MantenimientoTermica extends Model
 {
     use HasFactory;
 
-    protected $table = 'mantenimiento_termica';
+    protected $table = 'mantenimientos';
+
+    protected static function booted(): void
+    {
+        static::addGlobalScope('mantenible_termica', function (Builder $builder) {
+            $builder->where('mantenible_type', 'termica');
+        });
+
+        static::creating(function (MantenimientoTermica $m) {
+            $m->mantenible_type = 'termica';
+        });
+    }
 
     protected $fillable = [
         'termica_id',
