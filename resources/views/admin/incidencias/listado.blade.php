@@ -17,7 +17,7 @@
         <div class="d-flex gap-2">
             <button type="button" class="btn btn-primary shadow-sm px-3 btn-modal-incidencia"
                     data-url="{{ route('admin.incidencias.create') }}"
-                    data-size="modal-lg"
+                    data-size="modal-auto"
                     title="Nueva Incidencia">
                 <i class="bi bi-plus-circle me-1"></i> Nueva Incidencia
             </button>

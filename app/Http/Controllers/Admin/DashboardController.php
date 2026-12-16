@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Equipo;
+use App\Models\Computadora;
 use App\Models\Impresora;
 use App\Models\Termica;
 use App\Models\Contabillete;
@@ -28,10 +28,10 @@ class DashboardController extends Controller
     public function index()
     {
         // 1. Métricas Principales (KPIs)
-        $totalEquipos = Equipo::count();
-        $equiposOperativos = Equipo::where('estado_equipo', 'like', '%Operativo%')->where('estado_equipo', 'not like', '%Observacion%')->count();
-        $equiposObservacion = Equipo::where('estado_equipo', 'like', '%Observacion%')->count();
-        $equiposBaja = Equipo::whereIn('estado_equipo', ['De baja', 'Fuera de servicio'])->count();
+        $totalEquipos = Computadora::count();
+        $equiposOperativos = Computadora::where('estado_equipo', 'like', '%Operativo%')->where('estado_equipo', 'not like', '%Observacion%')->count();
+        $equiposObservacion = Computadora::where('estado_equipo', 'like', '%Observacion%')->count();
+        $equiposBaja = Computadora::whereIn('estado_equipo', ['De baja', 'Fuera de servicio'])->count();
 
         $totalImpresoras = Impresora::count();
         $totalTermicas = Termica::count();
@@ -55,7 +55,7 @@ class DashboardController extends Controller
 
         // 4. Datos para Gráficos
         // A) Equipos por Estado
-        $equiposPorEstado = Equipo::selectRaw('estado_equipo, COUNT(*) as total')
+        $equiposPorEstado = Computadora::selectRaw('estado_equipo, COUNT(*) as total')
             ->whereNotNull('estado_equipo')
             ->groupBy('estado_equipo')
             ->orderByDesc('total')

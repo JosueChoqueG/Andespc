@@ -6,14 +6,13 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\TipoEquipo;
 
-class Equipo extends Model
+class Computadora extends Model
 {
     use HasFactory;
 
     protected $table = 'computadoras';
     protected $casts = [
         'fecha_adquisicion' => 'date',
-        'fecha_mantenimiento' => 'date',
     ];
 
     protected $fillable = [
@@ -22,7 +21,6 @@ class Equipo extends Model
         'direccion_ip',
         'fecha_adquisicion',
         'estado_equipo',
-        'fecha_mantenimiento',
         'observacion',
         'copias_seguridad',
         'depreciacion_anual',

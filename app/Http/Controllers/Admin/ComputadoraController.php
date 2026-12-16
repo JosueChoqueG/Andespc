@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
-use App\Models\Equipo;
+use App\Models\Computadora;
 use App\Models\Oficina;
 use App\Models\Agencia;
 use App\Models\TipoEquipo;
@@ -18,7 +18,7 @@ use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use PhpOffice\PhpSpreadsheet\Style\Border;
 
-class EquipoController extends Controller
+class ComputadoraController extends Controller
 {
     public function index(Request $request)
     {
@@ -27,7 +27,7 @@ class EquipoController extends Controller
             return $this->sugerencias($request);
         }
 
-        $query = Equipo::with([
+        $query = Computadora::with([
             'oficina',
             'oficina.agencia',
             'tipoEquipo',
@@ -82,14 +82,14 @@ class EquipoController extends Controller
         $equipos = $query->orderBy('id', 'desc')->paginate(12)->withQueryString();
 
         if ($request->ajax()) {
-            return view('admin.equipos.partials.table', compact('equipos'))->render();
+            return view('admin.computadoras.partials.table', compact('equipos'))->render();
         }
 
         // Necesario para los selects de los filtros sólo en carga inicial
         $oficinas = Oficina::orderBy('nombre_oficina')->get();
         $agencias = Agencia::orderBy('nombre_agencia')->get();
 
-        return view('admin.equipos.index', compact('equipos', 'oficinas', 'agencias'));
+        return view('admin.computadoras.index', compact('equipos', 'oficinas', 'agencias'));
     }
 
     /**
@@ -102,7 +102,7 @@ class EquipoController extends Controller
             return response()->json([]);
         }
 
-        $query = Equipo::with([
+        $query = Computadora::with([
             'oficina.agencia',
             'modelo.marca',
             'responsable',
@@ -175,10 +175,10 @@ class EquipoController extends Controller
         $responsables = Responsable::orderBy('nombre_responsable')->get();
 
         if ($request->ajax()) {
-            return view('admin.equipos.partials.modal-create', compact('oficinas', 'tipos', 'hardwares', 'modelos', 'sistemas', 'responsables'))->render();
+            return view('admin.computadoras.partials.modal-create', compact('oficinas', 'tipos', 'hardwares', 'modelos', 'sistemas', 'responsables'))->render();
         }
 
-        return redirect()->route('equipos.index');
+        return redirect()->route('admin.computadoras.index');
     }
 
 
@@ -191,7 +191,6 @@ class EquipoController extends Controller
             'direccion_mac' => 'nullable|string|max:17',
             'fecha_adquisicion' => 'nullable|date',
             'estado_equipo' => 'required|in:Operativo,Operativo con Observacion,En mantenimiento,Fuera de servicio,De baja',
-            'fecha_mantenimiento' => 'nullable|date',
             'oficina_id' => 'required|exists:oficinas,id',
             'tipoequipo_id' => 'required|exists:tipoequipos,id',
             'hardware_id' => 'required|exists:hardwares,id',
@@ -229,7 +228,7 @@ class EquipoController extends Controller
             $validated['vpn_abancay'] = in_array(mb_strtolower($validated['vpn_abancay']), ['sí', 'si']) ? 'Sí' : 'No';
         }
 
-        $equipo = Equipo::create($validated);
+        $equipo = Computadora::create($validated);
 
         if ($request->ajax()) {
             return response()->json([
@@ -239,20 +238,22 @@ class EquipoController extends Controller
             ]);
         }
 
-        return redirect()->route('equipos.index')->with('success', 'Equipo creado correctamente.');
+        return redirect()->route('admin.computadoras.index')->with('success', 'Equipo creado correctamente.');
     }
 
-    public function show(Request $request, Equipo $equipo)
+    public function show(Request $request, Computadora $computadora)
     {
+        $equipo = $computadora;
         $equipo->load(['oficina.agencia', 'tipoEquipo', 'hardware', 'modelo.marca', 'sistemaOperativo', 'responsable', 'mantenimientos']);
         if ($request->ajax()) {
-            return view('admin.equipos.partials.modal-show', compact('equipo'))->render();
+            return view('admin.computadoras.partials.modal-show', compact('equipo'))->render();
         }
-        return redirect()->route('equipos.index');
+        return redirect()->route('admin.computadoras.index');
     }
 
-    public function edit(Request $request, Equipo $equipo)
+    public function edit(Request $request, Computadora $computadora)
     {
+        $equipo = $computadora;
         $oficinas = Oficina::with('agencia')->orderBy('nombre_oficina')->get();
         $tipoequipos = TipoEquipo::orderBy('nombre_tipo')->get();
         $hardwares = Hardware::all();
@@ -261,14 +262,15 @@ class EquipoController extends Controller
         $responsables = Responsable::orderBy('nombre_responsable')->get();
 
         if ($request->ajax()) {
-            return view('admin.equipos.partials.modal-edit', compact('equipo', 'oficinas', 'tipoequipos', 'hardwares', 'modelos', 'sistemas', 'responsables'))->render();
+            return view('admin.computadoras.partials.modal-edit', compact('equipo', 'oficinas', 'tipoequipos', 'hardwares', 'modelos', 'sistemas', 'responsables'))->render();
         }
 
-        return redirect()->route('equipos.index');
+        return redirect()->route('admin.computadoras.index');
     }
 
-    public function update(Request $request, Equipo $equipo)
+    public function update(Request $request, Computadora $computadora)
     {
+        $equipo = $computadora;
         $validator = Validator::make($request->all(), [
             'nombre_dispositivo' => 'required|string|max:100',
             'numero_serie' => 'nullable|string|max:100|unique:equipos,numero_serie,' . $equipo->id,
@@ -276,7 +278,6 @@ class EquipoController extends Controller
             'direccion_mac' => 'nullable|string|max:17',
             'fecha_adquisicion' => 'nullable|date',
             'estado_equipo' => 'required|in:Operativo,Operativo con Observacion,En mantenimiento,Fuera de servicio,De baja',
-            'fecha_mantenimiento' => 'nullable|date',
             'oficina_id' => 'required|exists:oficinas,id',
             'tipoequipo_id' => 'required|exists:tipoequipos,id',
             'hardware_id' => 'required|exists:hardwares,id',
@@ -324,18 +325,19 @@ class EquipoController extends Controller
             ]);
         }
 
-        return redirect()->route('equipos.index')->with('success', 'Equipo actualizado correctamente.');
+        return redirect()->route('admin.computadoras.index')->with('success', 'Equipo actualizado correctamente.');
     }
 
-    public function destroy(Equipo $equipo)
+    public function destroy(Computadora $computadora)
     {
+        $equipo = $computadora;
         $equipo->delete();
-        return redirect()->route('equipos.index')->with('success', 'Equipo eliminado correctamente.');
+        return redirect()->route('admin.computadoras.index')->with('success', 'Equipo eliminado correctamente.');
     }
 
     public function exportarExcel(Request $request)
     {
-        $query = Equipo::with([
+        $query = Computadora::with([
             'oficina.agencia',
             'tipoEquipo',
             'hardware',
@@ -425,7 +427,7 @@ class EquipoController extends Controller
                 'J' => $equipo->direccion_ip                         ?? 'N/A',
                 'K' => $equipo->direccion_mac                        ?? 'N/A',
                 'L' => $equipo->fecha_adquisicion?->format('d/m/Y')  ?? 'N/A',
-                'M' => $equipo->fecha_mantenimiento?->format('d/m/Y') ?? 'N/A',
+                'M' => $equipo->ultimoMantenimiento?->fecha_mantenimiento?->format('d/m/Y') ?? 'N/A',
                 'N' => $equipo->responsable?->nombre_responsable     ?? 'N/A',
                 'O' => $equipo->estado_equipo                        ?? 'N/A',
                 'P' => $equipo->hardware?->procesador                ?? 'N/A',
@@ -464,7 +466,7 @@ class EquipoController extends Controller
 
     public function hojaVida($id)
     {
-        $equipo = Equipo::with(['oficina.agencia', 'tipoEquipo', 'hardware', 'modelo.marca', 'sistemaOperativo', 'responsable'])
+        $equipo = Computadora::with(['oficina.agencia', 'tipoEquipo', 'hardware', 'modelo.marca', 'sistemaOperativo', 'responsable'])
             ->findOrFail($id);
 
         $tecnico = \Illuminate\Support\Facades\Auth::user()->name ?? 'Josue Choque Gomez';
@@ -483,7 +485,7 @@ class EquipoController extends Controller
             ->take(10)
             ->get();
 
-        return view('admin.equipos.hoja-vida', compact(
+        return view('admin.computadoras.hoja-vida', compact(
             'equipo',
             'tecnico',
             'historialMantenimientos',
@@ -493,7 +495,7 @@ class EquipoController extends Controller
 
     public function descargarHojaVidaPDF($id)
     {
-        $equipo = Equipo::with(['oficina.agencia', 'tipoEquipo', 'hardware', 'modelo.marca', 'sistemaOperativo', 'responsable'])
+        $equipo = Computadora::with(['oficina.agencia', 'tipoEquipo', 'hardware', 'modelo.marca', 'sistemaOperativo', 'responsable'])
             ->findOrFail($id);
 
         $tecnico = \Illuminate\Support\Facades\Auth::user()->name ?? 'Josue Choque Gomez';
@@ -512,7 +514,7 @@ class EquipoController extends Controller
             ->take(10)
             ->get();
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.equipos.hoja-vida-pdf', compact(
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadview('admin.computadoras.hoja-vida-pdf', compact(
             'equipo',
             'tecnico',
             'historialMantenimientos',

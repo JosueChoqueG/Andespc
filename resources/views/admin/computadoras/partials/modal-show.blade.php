@@ -132,7 +132,7 @@
                     <div class="col-4">
                         <div class="p-1 rounded bg-light">
                             <span class="text-muted d-block" style="font-size: 0.85rem;">Últ. Mant.</span>
-                            <span class="fw-medium text-dark">{{ $equipo->fecha_mantenimiento ? $equipo->fecha_mantenimiento->format('d/m/Y') : 'N/A' }}</span>
+                            <span class="fw-medium text-dark">{{ $equipo->ultimoMantenimiento?->fecha_mantenimiento ? $equipo->ultimoMantenimiento->fecha_mantenimiento->format('d/m/Y') : 'N/A' }}</span>
                         </div>
                     </div>
                     <div class="col-4">
@@ -218,10 +218,10 @@
 </div>
 
 <div class="modal-footer bg-light py-1.5 px-3">
-    <a href="{{ route('admin.equipos.hoja-vida', $equipo) }}" class="btn btn-sm btn-outline-info py-1 px-2" target="_blank" style="font-size: 0.95rem;">
+    <a href="{{ route('admin.computadoras.hoja-vida', $equipo) }}" class="btn btn-sm btn-outline-info py-1 px-2" target="_blank" style="font-size: 0.95rem;">
         <i class="bi bi-file-earmark-text me-1"></i>Hoja de Vida
     </a>
-    <a href="{{ route('admin.equipos.hoja-vida.pdf', $equipo) }}" class="btn btn-sm btn-outline-danger py-1 px-2" target="_blank" style="font-size: 0.95rem;">
+    <a href="{{ route('admin.computadoras.hoja-vida.pdf', $equipo) }}" class="btn btn-sm btn-outline-danger py-1 px-2" target="_blank" style="font-size: 0.95rem;">
         <i class="bi bi-file-pdf me-1"></i>PDF
     </a>
     <button type="button" class="btn btn-sm btn-secondary py-1 px-2.5 ms-auto" data-bs-dismiss="modal" style="font-size: 0.95rem;">

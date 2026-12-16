@@ -92,7 +92,7 @@
 </head>
 <body>
     <button class="btn-print no-print" onclick="window.print()">🖨️ Imprimir</button>
-    <a href="{{ isset($mantenimiento) ? route('admin.equipos.hoja-vida-mantenimiento.pdf', $mantenimiento) : route('admin.equipos.hoja-vida.pdf', $equipo) }}" 
+    <a href="{{ isset($mantenimiento) ? route('admin.computadoras.hoja-vida-mantenimiento.pdf', $mantenimiento) : route('admin.computadoras.hoja-vida.pdf', $equipo) }}" 
        class="btn-pdf">📥 Descargar PDF
     </a>
 
@@ -249,7 +249,7 @@
                     <td class="text-center">{{ $item->tipo_mantenimiento }}</td>
                     <td>
                         <ul>
-                            @foreach($item->descripcion_array as $trabajo)
+                            @foreach($item->descripcion_array ?? array_filter(explode("\n", $item->descripcion_mantenimiento ?? '')) as $trabajo)
                                 <li>{{ $trabajo }}</li>
                             @endforeach
                         </ul>

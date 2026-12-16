@@ -48,7 +48,7 @@
                     </select>
                 </div>
                 <div class="col-md-2 col-sm-6">
-                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Tipo de Impresora <span class="text-danger">*</span></label>
+                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Tipo Impresora <span class="text-danger">*</span></label>
                     <select name="tipo_impresora" class="form-select form-select-sm py-1" required>
                         <option value="">Seleccione</option>
                         @php

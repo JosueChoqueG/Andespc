@@ -12,7 +12,7 @@
     <button type="button" class="btn-close btn-close-white btn-sm" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 
-<form action="{{ route('equipos.store') }}" method="POST" id="form-crear-equipo-modal">
+<form action="{{ route('admin.computadoras.store') }}" method="POST" id="form-crear-equipo-modal">
     @csrf
 
     <div class="modal-body p-3" style="max-height: 82vh; overflow-y: auto; font-size: 1rem;">
@@ -126,11 +126,6 @@
                     <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Fecha Adquisición</label>
                     <input type="date" name="fecha_adquisicion" class="form-control form-control-sm py-1"
                            value="{{ old('fecha_adquisicion') }}">
-                </div>
-                <div class="col-md-3 col-sm-6">
-                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Último Mantenimiento</label>
-                    <input type="date" name="fecha_mantenimiento" class="form-control form-control-sm py-1"
-                           value="{{ old('fecha_mantenimiento') }}">
                 </div>
                 <div class="col-md-3 col-sm-6">
                     <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Depreciación Anual (%)</label>

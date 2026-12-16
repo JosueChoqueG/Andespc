@@ -175,31 +175,31 @@
                     <div class="btn-group btn-group-sm shadow-xs border rounded" role="group">
                         <button type="button" class="btn btn-light btn-action-compact text-info border-end btn-modal-impresora"
                                 data-bs-toggle="modal" data-bs-target="#modalImpresora"
-                                data-url="{{ route('admin.impresoras.show', $impresora->id) }}" data-size="modal-lg"
+                                data-url="{{ route('admin.impresoras.show', $impresora->id) }}" data-size="modal-auto"
                                 title="Ver detalles">
                             <i class="bi bi-eye"></i>
                         </button>
                         <button type="button" class="btn btn-light btn-action-compact text-warning border-end btn-modal-impresora"
                                 data-bs-toggle="modal" data-bs-target="#modalImpresora"
-                                data-url="{{ route('admin.impresoras.edit', $impresora->id) }}" data-size="modal-lg"
+                                data-url="{{ route('admin.impresoras.edit', $impresora->id) }}" data-size="modal-auto"
                                 title="Editar">
                             <i class="bi bi-pencil"></i>
                         </button>
                         <button type="button" class="btn btn-light btn-action-compact text-primary border-end btn-modal-impresora"
                                 data-bs-toggle="modal" data-bs-target="#modalImpresora"
-                                data-url="{{ route('admin.mantenimientos.create', ['mantenible_type' => 'impresora', 'mantenible_id' => $impresora->id]) }}" data-size="modal-lg"
+                                data-url="{{ route('admin.mantenimientos.create', ['mantenible_type' => 'impresora', 'mantenible_id' => $impresora->id]) }}" data-size="modal-auto"
                                 title="Registrar Mantenimiento">
                             <i class="bi bi-tools"></i>
                         </button>
                         <button type="button" class="btn btn-light btn-action-compact text-secondary border-end btn-modal-impresora"
                                 data-bs-toggle="modal" data-bs-target="#modalImpresora"
-                                data-url="{{ route('admin.mantenimientos.index', ['mantenible_type' => 'impresora', 'mantenible_id' => $impresora->id]) }}" data-size="modal-lg"
+                                data-url="{{ route('admin.mantenimientos.index', ['mantenible_type' => 'impresora', 'mantenible_id' => $impresora->id]) }}" data-size="modal-auto"
                                 title="Historial de Mantenimientos">
                             <i class="bi bi-clock-history"></i>
                         </button>
                         <button type="button" class="btn btn-light btn-action-compact text-success border-end btn-modal-impresora"
                                 data-bs-toggle="modal" data-bs-target="#modalImpresora"
-                                data-url="{{ route('admin.informes-impresora.create', $impresora->id) }}" data-size="modal-lg"
+                                data-url="{{ route('admin.informes-impresora.create', $impresora->id) }}" data-size="modal-auto"
                                 title="Nuevo Informe">
                             <i class="bi bi-file-earmark-text"></i>
                         </button>

@@ -35,7 +35,7 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-4 col-sm-6">
+                <div class="col-md-2 col-sm-6">
                     <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Responsable</label>
                     <select name="responsable_id" class="form-select form-select-sm py-1 modal-select2">
                         <option value="">Seleccione Responsable</option>
@@ -46,7 +46,7 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-2 col-sm-6">
+                <div class="col-md-3 col-sm-6">
                     <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Tipo de Impresora <span class="text-danger">*</span></label>
                     <select name="tipo_impresora" class="form-select form-select-sm py-1" required>
                         <option value="">Seleccione</option>

@@ -42,7 +42,7 @@ class MantenimientoPc extends Model
     // Relación con Equipo
     public function equipo()
     {
-        return $this->belongsTo(Equipo::class);
+        return $this->belongsTo(Computadora::class);
     }
 
     // Relación con User

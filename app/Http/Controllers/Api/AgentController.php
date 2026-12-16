@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use App\Models\Equipo;
+use App\Models\Computadora;
 use App\Models\Hardware;
 use App\Models\SistemaOperativo;
 use App\Models\Modelo;
@@ -170,22 +170,22 @@ class AgentController extends Controller
 
             // Prioridad A: Número de Serie no genérico
             if (!empty($serialNumber)) {
-                $equipo = Equipo::where('numero_serie', $serialNumber)->first();
+                $equipo = Computadora::where('numero_serie', $serialNumber)->first();
             }
 
             // Prioridad B: Dirección MAC
             if (!$equipo && !empty($macAddress)) {
-                $equipo = Equipo::where('direccion_mac', $macAddress)->first();
+                $equipo = Computadora::where('direccion_mac', $macAddress)->first();
             }
 
             // Prioridad C: Nombre de dispositivo (Hostname)
             if (!$equipo && !empty($hostname) && !str_starts_with($hostname, 'HOST-')) {
-                $equipo = Equipo::where('nombre_dispositivo', $hostname)->first();
+                $equipo = Computadora::where('nombre_dispositivo', $hostname)->first();
             }
 
             // Prioridad D: Dirección IP
             if (!$equipo && !empty($ipAddress)) {
-                $equipo = Equipo::where('direccion_ip', $ipAddress)->first();
+                $equipo = Computadora::where('direccion_ip', $ipAddress)->first();
             }
 
             // Formatear información de impresoras detectadas
@@ -262,7 +262,7 @@ class AgentController extends Controller
                 }
 
                 // Crear nuevo equipo detectado por el agente
-                $equipo = Equipo::create([
+                $equipo = Computadora::create([
                     'nombre_dispositivo'   => $hostname,
                     'numero_serie'         => $serialNumber ?: null,
                     'direccion_ip'         => $ipAddress ?: null,

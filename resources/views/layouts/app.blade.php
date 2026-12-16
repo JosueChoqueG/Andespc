@@ -406,6 +406,17 @@
         .modal-body::-webkit-scrollbar-thumb:hover {
             background: #94a3b8;
         }
+        /* Modal automático según contenido */
+        .modal-dialog.modal-auto {
+            width: 100%;
+            max-width: min(880px, 94vw);
+        }
+        .modal-dialog.modal-auto .form-label {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: block;
+        }
     </style>
 </head>
 
@@ -506,7 +517,7 @@
                 <a href="{{ route('responsables.index') }}" class="nav-sub-item {{ Request::routeIs('responsables.index') ? 'active' : '' }}">Responsables</a>
             </div>
 
-            <a class="nav-link-main {{ Request::routeIs('equipos.index') ? 'active-section' : '' }}" href="{{ route('equipos.index') }}">
+            <a class="nav-link-main {{ Request::routeIs('equipos.index') ? 'active-section' : '' }}" href="{{ route('admin.computadoras.index') }}">
                 <div class="icon-box-white"><i class="bi bi-pc-display-horizontal text-success fs-5"></i></div>
                 <span>Computadoras</span>
             </a>

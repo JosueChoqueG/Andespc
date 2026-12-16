@@ -9,7 +9,7 @@
         <div class="d-flex gap-2">
             <button type="button" class="btn btn-primary shadow-sm btn-modal-impresora"
                     data-bs-toggle="modal" data-bs-target="#modalImpresora"
-                    data-url="{{ route('admin.impresoras.create') }}" data-size="modal-lg"
+                    data-url="{{ route('admin.impresoras.create') }}" data-size="modal-auto"
                     title="Nueva Impresora">
                 <i class="bi bi-plus-circle"></i>
             </button>

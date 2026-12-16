@@ -34,7 +34,7 @@
                     <a href="{{ route('admin.incidencias.listado') }}" class="btn btn-xs btn-primary shadow-sm px-2.5 py-1 rounded-2 fw-semibold" style="font-size: 0.8rem;">
                         <i class="bi bi-journal-plus me-1"></i> Bitácora Incidencias
                     </a>
-                    <a href="{{ route('equipos.index') }}" class="btn btn-xs btn-outline-light px-2 py-1 rounded-2" style="font-size: 0.8rem;">
+                    <a href="{{ route('admin.computadoras.index') }}" class="btn btn-xs btn-outline-light px-2 py-1 rounded-2" style="font-size: 0.8rem;">
                         <i class="bi bi-pc-display me-1"></i> Equipos ({{ $totalEquipos }})
                     </a>
                     <a href="{{ route('admin.impresoras.index') }}" class="btn btn-xs btn-outline-light px-2 py-1 rounded-2" style="font-size: 0.8rem;">

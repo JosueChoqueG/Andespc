@@ -167,25 +167,25 @@
                     <div class="btn-group btn-group-sm shadow-xs border rounded" role="group">
                         <button type="button" class="btn btn-light btn-action-compact text-info border-end btn-modal-contabillete"
                                 data-bs-toggle="modal" data-bs-target="#modalContabillete"
-                                data-url="{{ route('admin.contabilletes.show', $contabillete->id) }}" data-size="modal-lg"
+                                data-url="{{ route('admin.contabilletes.show', $contabillete->id) }}" data-size="modal-auto"
                                 title="Ver detalles">
                             <i class="bi bi-eye"></i>
                         </button>
                         <button type="button" class="btn btn-light btn-action-compact text-warning border-end btn-modal-contabillete"
                                 data-bs-toggle="modal" data-bs-target="#modalContabillete"
-                                data-url="{{ route('admin.contabilletes.edit', $contabillete->id) }}" data-size="modal-lg"
+                                data-url="{{ route('admin.contabilletes.edit', $contabillete->id) }}" data-size="modal-auto"
                                 title="Editar">
                             <i class="bi bi-pencil"></i>
                         </button>
                         <button type="button" class="btn btn-light btn-action-compact text-primary border-end btn-modal-contabillete"
                                 data-bs-toggle="modal" data-bs-target="#modalContabillete"
-                                data-url="{{ route('admin.mantenimientos.create', ['mantenible_type' => 'contabillete', 'mantenible_id' => $contabillete->id]) }}" data-size="modal-lg"
+                                data-url="{{ route('admin.mantenimientos.create', ['mantenible_type' => 'contabillete', 'mantenible_id' => $contabillete->id]) }}" data-size="modal-auto"
                                 title="Registrar Mantenimiento">
                             <i class="bi bi-tools"></i>
                         </button>
                         <button type="button" class="btn btn-light btn-action-compact text-secondary border-end btn-modal-contabillete"
                                 data-bs-toggle="modal" data-bs-target="#modalContabillete"
-                                data-url="{{ route('admin.mantenimientos.index', ['mantenible_type' => 'contabillete', 'mantenible_id' => $contabillete->id]) }}" data-size="modal-lg"
+                                data-url="{{ route('admin.mantenimientos.index', ['mantenible_type' => 'contabillete', 'mantenible_id' => $contabillete->id]) }}" data-size="modal-auto"
                                 title="Historial de Mantenimientos">
                             <i class="bi bi-clock-history"></i>
                         </button>

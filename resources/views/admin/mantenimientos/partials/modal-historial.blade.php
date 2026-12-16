@@ -107,7 +107,7 @@
     <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Cerrar</button>
     <button type="button" class="btn btn-sm btn-primary px-3 {{ $btnClass }}"
             data-url="{{ route('admin.mantenimientos.create', ['mantenible_type' => $mantenibleType, 'mantenible_id' => $mantenibleId]) }}"
-            data-size="modal-lg">
+            data-size="modal-auto">
         <i class="bi bi-plus-circle me-1"></i>Nuevo Mantenimiento
     </button>
 </div>

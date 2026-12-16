@@ -11,6 +11,6 @@ class SistemaOperativo extends Model
 
     public function equipo()
     {
-        return $this->hasOne(Equipo::class);
+        return $this->hasOne(Computadora::class);
     }
 }

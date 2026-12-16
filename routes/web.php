@@ -10,7 +10,7 @@ use App\Http\Controllers\Admin\TipoEquipoController;
 use App\Http\Controllers\Admin\HardwareController;
 use App\Http\Controllers\Admin\SistemaOperativoController;
 use App\Http\Controllers\Admin\ResponsableController;
-use App\Http\Controllers\Admin\EquipoController;
+use App\Http\Controllers\Admin\ComputadoraController;
 use App\Http\Controllers\Admin\IncidenciaController;
 use App\Http\Controllers\Admin\ImpresoraController;
 use App\Http\Controllers\Admin\MantenimientoController;
@@ -43,12 +43,11 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::resource('hardwares', HardwareController::class);
     Route::resource('sistemaoperativos', SistemaOperativoController::class);
     Route::resource('responsables', ResponsableController::class);
-    // Equipos sugerencias (autocomplete) y recurso
-    Route::get('equipos/sugerencias', [EquipoController::class, 'sugerencias'])->name('equipos.sugerencias');
-    Route::resource('equipos', EquipoController::class);
 
     // 🔹 Panel de administración: rutas bajo /admin
     Route::prefix('admin')->name('admin.')->group(function () {
+        Route::get('computadoras/sugerencias', [ComputadoraController::class, 'sugerencias'])->name('computadoras.sugerencias');
+        Route::resource('computadoras', ComputadoraController::class);
         Route::get('/incidencias/create', [IncidenciaController::class, 'create'])->name('incidencias.create');
         Route::post('/incidencias', [IncidenciaController::class, 'guardar'])->name('incidencias.guardar');
         Route::get('/incidencias', [IncidenciaController::class, 'listado'])->name('incidencias.listado');
@@ -62,8 +61,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('impresoras/sugerencias', [ImpresoraController::class, 'sugerencias'])->name('impresoras.sugerencias');
         Route::resource('impresoras', ImpresoraController::class);
         Route::resource('mantenimientos', MantenimientoController::class);
-        Route::get('equipos/{equipo}/hoja-vida', [EquipoController::class, 'hojaVida'])->name('equipos.hoja-vida');
-        Route::get('equipos/{equipo}/hoja-vida/pdf', [EquipoController::class, 'descargarHojaVidaPDF'])->name('equipos.hoja-vida.pdf');
+        Route::get('computadoras/{equipo}/hoja-vida', [ComputadoraController::class, 'hojaVida'])->name('computadoras.hoja-vida');
+        Route::get('computadoras/{equipo}/hoja-vida/pdf', [ComputadoraController::class, 'descargarHojaVidaPDF'])->name('computadoras.hoja-vida.pdf');
 
         // MANTENIMIENTOS DE IMPRESORAS (renombrado)
 
@@ -117,8 +116,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('servicios-internet-export/excel',[ServicioInternetController::class, 'exportExcel'])->name('servicios-internet.excel');
             
         // REPORTE EXCEL - EQUIPOS
-        Route::get('equipos-export/excel', [EquipoController::class, 'exportarExcel'])
-            ->name('equipos.exportar');
+        Route::get('computadoras-export/excel', [ComputadoraController::class, 'exportarExcel'])
+            ->name('computadoras.exportar');
 
         // REPORTE EXCEL - IMPRESORAS
         Route::get('impresoras-export/excel', [ImpresoraController::class, 'exportarExcel'])

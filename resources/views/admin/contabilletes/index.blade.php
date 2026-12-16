@@ -29,7 +29,7 @@
         <div class="d-flex gap-2">
             <button type="button" class="btn btn-primary shadow-sm btn-modal-contabillete"
                     data-bs-toggle="modal" data-bs-target="#modalContabillete"
-                    data-url="{{ route('admin.contabilletes.create') }}" data-size="modal-lg"
+                    data-url="{{ route('admin.contabilletes.create') }}" data-size="modal-auto"
                     title="Nueva Contadora de Billetes">
                 <i class="bi bi-plus-circle"></i>
             </button>

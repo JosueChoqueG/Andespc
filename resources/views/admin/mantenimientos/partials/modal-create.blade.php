@@ -54,7 +54,7 @@
         </div>
         @endif
 
-        <div class="row g-2 mb-2">
+        <div class="row g-2 mb-4">
             <div class="col-md-4">
                 <label class="form-label fw-semibold mb-1 small">Tipo Mantenimiento <span class="text-danger">*</span></label>
                 <select name="tipo_mantenimiento" class="form-select form-select-sm" required>
@@ -63,11 +63,11 @@
                     @endforeach
                 </select>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-3">
                 <label class="form-label fw-semibold mb-1 small">Fecha <span class="text-danger">*</span></label>
                 <input type="date" name="fecha_mantenimiento" class="form-control form-control-sm" value="{{ date('Y-m-d') }}" required>
             </div>
-            <div class="col-md-4">
+            <div class="col-md-5">
                 <label class="form-label fw-semibold mb-1 small">Técnico</label>
                 <select name="tecnico_id" class="form-select form-select-sm">
                     <option value="">Usuario actual</option>
@@ -83,7 +83,7 @@
             <textarea name="descripcion_mantenimiento" class="form-control form-control-sm" rows="2" placeholder="Detalle del servicio realizado..." required></textarea>
         </div>
 
-        <div class="row g-2 mb-2">
+        <div class="row g-2 mb-3">
             <div class="col-md-6">
                 <label class="form-label fw-semibold mb-1 small">Fallas Detectadas</label>
                 <textarea name="fallas_detectadas" class="form-control form-control-sm" rows="2" placeholder="Ninguna / detalle de fallas..."></textarea>

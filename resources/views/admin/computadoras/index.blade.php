@@ -8,11 +8,11 @@
         <h5 class="mb-0"><i class="bi bi-pc-display"></i> Equipos Registrados</h5>
         <div class="d-flex gap-2">
             <button type="button" class="btn btn-primary shadow-sm btn-modal-equipo"
-                    data-url="{{ route('equipos.create') }}" data-size="modal-lg"
+                    data-url="{{ route('admin.computadoras.create') }}" data-size="modal-auto"
                     title="Nuevo Equipo">
                 <i class="bi bi-plus-circle"></i>
             </button>
-            <a href="{{ route('admin.equipos.exportar') }}" id="btnExportarExcel" class="btn btn-success shadow-sm" title="Exportar a Excel">
+            <a href="{{ route('admin.computadoras.exportar') }}" id="btnExportarExcel" class="btn btn-success shadow-sm" title="Exportar a Excel">
                 <i class="bi bi-filetype-xlsx"></i>
             </a>
         </div>
@@ -25,7 +25,7 @@
                     <strong><i class="bi bi-list-check"></i> Listado de Equipos</strong>
                     
                     <!-- Buscador y Filtros Inline -->
-                    <form method="GET" action="{{ route('equipos.index') }}" class="row g-2 align-items-center flex-grow-1 justify-content-end" id="filtros-form">
+                    <form method="GET" action="{{ route('admin.computadoras.index') }}" class="row g-2 align-items-center flex-grow-1 justify-content-end" id="filtros-form">
                         <div class="col-md-3 col-sm-4 col-12 position-relative">
                             <div class="input-group input-group-sm">
                                 <input type="text" name="serie" id="inputSerieBusqueda" class="form-control form-control-sm" placeholder="Por serie, nombre, marca, ip..." value="{{ request('serie') ?? request('search') }}" autocomplete="off">
@@ -72,7 +72,7 @@
                             <button type="submit" class="btn btn-sm btn-outline-primary d-flex align-items-center justify-content-center shadow-sm" title="Filtrar">
                                 <i class="bi bi-search"></i>
                             </button>
-                            <a href="{{ route('equipos.index') }}" class="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center shadow-sm" title="Limpiar Filtros" id="btnLimpiarFiltros">
+                            <a href="{{ route('admin.computadoras.index') }}" class="btn btn-sm btn-outline-secondary d-flex align-items-center justify-content-center shadow-sm" title="Limpiar Filtros" id="btnLimpiarFiltros">
                                 <i class="bi bi-arrow-clockwise"></i>
                             </a>
                         </div>
@@ -80,7 +80,7 @@
                 </div>
                 <div class="card-body">
                     <div id="equipos-table-container">
-                        @include('admin.equipos.partials.table')
+                        @include('admin.computadoras.partials.table')
                     </div>
                 </div>
             </div>
@@ -155,7 +155,7 @@
 
 {{-- Modal Genérico para Equipos --}}
 <div class="modal fade" id="modalEquipo" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-dialog modal modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 shadow">
             <div id="modalEquipoContent"></div>
         </div>
@@ -183,9 +183,9 @@ document.addEventListener('DOMContentLoaded', function () {
     const autocompleteDropdown = document.getElementById('autocomplete-dropdown');
     const tableContainer = document.getElementById('equipos-table-container');
     const btnExportar = document.getElementById('btnExportarExcel');
-    const exportBaseUrl = "{{ route('admin.equipos.exportar') }}";
-    const indexUrl = "{{ route('equipos.index') }}";
-    const sugerenciasUrl = "{{ route('equipos.sugerencias') }}";
+    const exportBaseUrl = "{{ route('admin.computadoras.exportar') }}";
+    const indexUrl = "{{ route('admin.computadoras.index') }}";
+    const sugerenciasUrl = "{{ route('admin.computadoras.sugerencias') }}";
 
     const allOficinaOptions = Array.from(oficinaSelect.options);
     let debounceTimer = null;

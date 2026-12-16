@@ -12,7 +12,7 @@
     <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 
-<form action="{{ route('equipos.update', $equipo) }}" method="POST" id="form-editar-equipo-modal">
+<form action="{{ route('admin.computadoras.update', $equipo) }}" method="POST" id="form-editar-equipo-modal">
     @csrf
     @method('PUT')
 

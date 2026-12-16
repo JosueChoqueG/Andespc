@@ -22,7 +22,7 @@ class Responsable extends Model
 
     public function equipos()
     {
-        return $this->hasMany(Equipo::class);
+        return $this->hasMany(Computadora::class);
     }
 
     public function impresoras()

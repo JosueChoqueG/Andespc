@@ -174,9 +174,9 @@
                     <span class="badge bg-{{ $estadoConf['bg'] }}-subtle text-{{ $estadoConf['text'] }} border border-{{ $estadoConf['bg'] }}-subtle rounded-pill px-2.5 py-1 fw-semibold shadow-xs">
                         <i class="bi {{ $estadoConf['icon'] }} me-1" style="font-size: 0.68rem;"></i>{{ $equipo->estado_equipo }}
                     </span>
-                    @if($equipo->fecha_mantenimiento)
+                    @if($equipo->ultimoMantenimiento?->fecha_mantenimiento)
                         <div class="text-muted mt-1 font-mono-compact" style="font-size: 0.70rem;" title="Último Mantenimiento">
-                            <i class="bi bi-tools text-secondary me-0.5"></i>{{ \Carbon\Carbon::parse($equipo->fecha_mantenimiento)->format('d/m/Y') }}
+                            <i class="bi bi-tools text-secondary me-0.5"></i>{{ \Carbon\Carbon::parse($equipo->ultimoMantenimiento?->fecha_mantenimiento)->format('d/m/Y') }}
                         </div>
                     @elseif($equipo->fecha_adquisicion)
                         <div class="text-muted mt-1 font-mono-compact" style="font-size: 0.70rem;" title="Fecha de Adquisición">
@@ -189,26 +189,26 @@
                 <td class="py-2 pe-3 text-center text-nowrap">
                     <div class="btn-group btn-group-sm shadow-xs border rounded" role="group">
                         <button type="button" class="btn btn-light btn-action-compact text-info border-end btn-modal-equipo"
-                                data-url="{{ route('equipos.show', $equipo) }}" data-size="modal-lg"
+                                data-url="{{ route('admin.computadoras.show', $equipo) }}" data-size="modal-auto"
                                 title="Ver Ficha Técnica Completa">
                             <i class="bi bi-eye"></i>
                         </button>
                         <button type="button" class="btn btn-light btn-action-compact text-warning border-end btn-modal-equipo"
-                                data-url="{{ route('equipos.edit', $equipo) }}" data-size="modal-lg"
+                                data-url="{{ route('admin.computadoras.edit', $equipo) }}" data-size="modal-auto"
                                 title="Editar Especificaciones">
                             <i class="bi bi-pencil"></i>
                         </button>
                         <button type="button" class="btn btn-light btn-action-compact text-success border-end btn-modal-equipo"
-                                data-url="{{ route('admin.mantenimientos.create', ['mantenible_type' => 'equipo', 'mantenible_id' => $equipo->id]) }}" data-size="modal-lg"
+                                data-url="{{ route('admin.mantenimientos.create', ['mantenible_type' => 'equipo', 'mantenible_id' => $equipo->id]) }}" data-size="modal-auto"
                                 title="Registrar Mantenimiento">
                             <i class="bi bi-tools"></i>
                         </button>
                         <button type="button" class="btn btn-light btn-action-compact text-secondary border-end btn-modal-equipo"
-                                data-url="{{ route('admin.mantenimientos.index', ['mantenible_type' => 'equipo', 'mantenible_id' => $equipo->id]) }}" data-size="modal-lg"
+                                data-url="{{ route('admin.mantenimientos.index', ['mantenible_type' => 'equipo', 'mantenible_id' => $equipo->id]) }}" data-size="modal-auto"
                                 title="Historial de Intervenciones">
                             <i class="bi bi-clock-history"></i>
                         </button>
-                        <a href="{{ route('admin.equipos.hoja-vida', $equipo) }}" 
+                        <a href="{{ route('admin.computadoras.hoja-vida', $equipo) }}" 
                            class="btn btn-light btn-action-compact text-danger" 
                            title="Descargar Hoja de Vida (PDF)" target="_blank">
                             <i class="bi bi-file-earmark-pdf"></i>
