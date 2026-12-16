@@ -199,12 +199,12 @@
                             <i class="bi bi-pencil"></i>
                         </button>
                         <button type="button" class="btn btn-light btn-action-compact text-success border-end btn-modal-equipo"
-                                data-url="{{ route('admin.mantenimientos.create') }}" data-size="modal-lg"
+                                data-url="{{ route('admin.mantenimientos.create', ['mantenible_type' => 'equipo', 'mantenible_id' => $equipo->id]) }}" data-size="modal-lg"
                                 title="Registrar Mantenimiento">
                             <i class="bi bi-tools"></i>
                         </button>
                         <button type="button" class="btn btn-light btn-action-compact text-secondary border-end btn-modal-equipo"
-                                data-url="{{ route('admin.mantenimientos.index', ['mantenible_type' => 'equipo']) }}" data-size="modal-lg"
+                                data-url="{{ route('admin.mantenimientos.index', ['mantenible_type' => 'equipo', 'mantenible_id' => $equipo->id]) }}" data-size="modal-lg"
                                 title="Historial de Intervenciones">
                             <i class="bi bi-clock-history"></i>
                         </button>

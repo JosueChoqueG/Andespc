@@ -187,13 +187,13 @@
                         </button>
                         <button type="button" class="btn btn-light btn-action-compact text-primary border-end btn-modal-impresora"
                                 data-bs-toggle="modal" data-bs-target="#modalImpresora"
-                                data-url="{{ route('admin.mantenimientos.create') }}" data-size="modal-lg"
+                                data-url="{{ route('admin.mantenimientos.create', ['mantenible_type' => 'impresora', 'mantenible_id' => $impresora->id]) }}" data-size="modal-lg"
                                 title="Registrar Mantenimiento">
                             <i class="bi bi-tools"></i>
                         </button>
                         <button type="button" class="btn btn-light btn-action-compact text-secondary border-end btn-modal-impresora"
                                 data-bs-toggle="modal" data-bs-target="#modalImpresora"
-                                data-url="{{ route('admin.mantenimientos.index', ['mantenible_type' => 'impresora']) }}" data-size="modal-lg"
+                                data-url="{{ route('admin.mantenimientos.index', ['mantenible_type' => 'impresora', 'mantenible_id' => $impresora->id]) }}" data-size="modal-lg"
                                 title="Historial de Mantenimientos">
                             <i class="bi bi-clock-history"></i>
                         </button>

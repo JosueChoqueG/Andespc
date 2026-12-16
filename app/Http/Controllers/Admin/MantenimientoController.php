@@ -20,6 +20,10 @@ class MantenimientoController extends Controller
             $query->where('mantenible_type', $request->mantenible_type);
         }
 
+        if ($request->filled('mantenible_id')) {
+            $query->where('mantenible_id', $request->mantenible_id);
+        }
+
         if ($request->filled('tipo_mantenimiento')) {
             $query->where('tipo_mantenimiento', $request->tipo_mantenimiento);
         }
@@ -34,6 +38,15 @@ class MantenimientoController extends Controller
             });
         }
 
+        if ($request->ajax() && $request->filled('mantenible_type') && $request->filled('mantenible_id')) {
+            $mantenibleType = $request->mantenible_type;
+            $mantenibleId = (int) $request->mantenible_id;
+            $activo = $this->resolveActivo($mantenibleType, $mantenibleId);
+            $mantenimientos = $query->get();
+
+            return view('admin.mantenimientos.partials.modal-historial', compact('mantenimientos', 'activo', 'mantenibleType', 'mantenibleId'));
+        }
+
         $mantenimientos = $query->paginate(20)->withQueryString();
 
         return view('admin.mantenimientos.index', compact('mantenimientos'));
@@ -41,12 +54,31 @@ class MantenimientoController extends Controller
 
     public function create(Request $request)
     {
+        $tecnicos = User::orderBy('name')->get(['id', 'name']);
+
+        if ($request->ajax() && $request->filled('mantenible_type') && $request->filled('mantenible_id')) {
+            $mantenibleType = $request->mantenible_type;
+            $mantenibleId = (int) $request->mantenible_id;
+            $activo = $this->resolveActivo($mantenibleType, $mantenibleId);
+
+            return view('admin.mantenimientos.partials.modal-create', compact('activo', 'mantenibleType', 'mantenibleId', 'tecnicos'));
+        }
+
         $equipos = Equipo::orderBy('nombre_dispositivo')->get(['id', 'nombre_dispositivo', 'numero_serie']);
         $impresoras = Impresora::orderBy('marca_impresora')->get(['id', 'tipo_impresora', 'marca_impresora', 'modelo_impresora', 'serie_impresora']);
         $contabilletes = Contabillete::orderBy('marca_contabilletes')->get(['id', 'marca_contabilletes', 'modelo_contabilletes', 'serie_contabilletes']);
-        $tecnicos = User::orderBy('name')->get(['id', 'name']);
 
         return view('admin.mantenimientos.create', compact('equipos', 'impresoras', 'contabilletes', 'tecnicos'));
+    }
+
+    protected function resolveActivo(string $type, int $id): mixed
+    {
+        return match ($type) {
+            'equipo'       => Equipo::with(['modelo.marca', 'oficina'])->find($id),
+            'impresora'    => Impresora::with('oficina')->find($id),
+            'contabillete' => Contabillete::with('oficina')->find($id),
+            default        => null,
+        };
     }
 
     public function store(Request $request)
@@ -66,6 +98,11 @@ class MantenimientoController extends Controller
         $validated['tecnico_id'] = $validated['tecnico_id'] ?? auth()->id();
 
         Mantenimiento::create($validated);
+
+        if ($validated['mantenible_type'] === 'equipo') {
+            Equipo::where('id', $validated['mantenible_id'])
+                ->update(['fecha_mantenimiento' => $validated['fecha_mantenimiento']]);
+        }
 
         if ($request->ajax()) {
             return response()->json(['success' => true, 'message' => 'Mantenimiento registrado correctamente.']);

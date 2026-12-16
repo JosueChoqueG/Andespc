@@ -62,8 +62,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('impresoras/sugerencias', [ImpresoraController::class, 'sugerencias'])->name('impresoras.sugerencias');
         Route::resource('impresoras', ImpresoraController::class);
         Route::resource('mantenimientos', MantenimientoController::class);
-        Route::get('equipos/{equipo}/hoja-vida', [MantenimientoController::class, 'index'])->name('equipos.hoja-vida');
-        Route::get('equipos/{equipo}/hoja-vida/pdf', [MantenimientoController::class, 'index'])->name('equipos.hoja-vida.pdf');
+        Route::get('equipos/{equipo}/hoja-vida', [EquipoController::class, 'hojaVida'])->name('equipos.hoja-vida');
+        Route::get('equipos/{equipo}/hoja-vida/pdf', [EquipoController::class, 'descargarHojaVidaPDF'])->name('equipos.hoja-vida.pdf');
 
         // MANTENIMIENTOS DE IMPRESORAS (renombrado)
 

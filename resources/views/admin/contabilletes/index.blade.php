@@ -528,7 +528,7 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // Envío asíncrono para formularios de modal (Crear y Editar Contabilletes)
     document.addEventListener('submit', function (e) {
-        const formEl = e.target.closest('#form-crear-contabillete-modal, #form-editar-contabillete-modal');
+        const formEl = e.target.closest('#form-crear-contabillete-modal, #form-editar-contabillete-modal, #form-crear-mantenimiento-modal');
         if (!formEl) return;
 
         e.preventDefault();

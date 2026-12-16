@@ -614,7 +614,7 @@ document.addEventListener('DOMContentLoaded', function () {
 
     // Envío asíncrono para formularios de modal (Crear y Editar Equipos)
     document.addEventListener('submit', function (e) {
-        const formEl = e.target.closest('#form-crear-equipo-modal, #form-editar-equipo-modal');
+        const formEl = e.target.closest('#form-crear-equipo-modal, #form-editar-equipo-modal, #form-crear-mantenimiento-modal');
         if (!formEl) return;
 
         e.preventDefault();

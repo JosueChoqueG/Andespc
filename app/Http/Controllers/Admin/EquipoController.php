@@ -461,5 +461,68 @@ class EquipoController extends Controller
 
         return response()->download($tmpFile, $fileName)->deleteFileAfterSend(true);
     }
+
+    public function hojaVida($id)
+    {
+        $equipo = Equipo::with(['oficina.agencia', 'tipoEquipo', 'hardware', 'modelo.marca', 'sistemaOperativo', 'responsable'])
+            ->findOrFail($id);
+
+        $tecnico = \Illuminate\Support\Facades\Auth::user()->name ?? 'Josue Choque Gomez';
+
+        $historialMantenimientos = \App\Models\Mantenimiento::where('mantenible_type', 'equipo')
+            ->where('mantenible_id', $equipo->id)
+            ->orderBy('fecha_mantenimiento', 'desc')
+            ->take(10)
+            ->get();
+
+        $fallasHistorial = \App\Models\Mantenimiento::where('mantenible_type', 'equipo')
+            ->where('mantenible_id', $equipo->id)
+            ->whereNotNull('fallas_detectadas')
+            ->where('fallas_detectadas', '!=', '')
+            ->orderBy('fecha_mantenimiento', 'desc')
+            ->take(10)
+            ->get();
+
+        return view('admin.equipos.hoja-vida', compact(
+            'equipo',
+            'tecnico',
+            'historialMantenimientos',
+            'fallasHistorial'
+        ));
+    }
+
+    public function descargarHojaVidaPDF($id)
+    {
+        $equipo = Equipo::with(['oficina.agencia', 'tipoEquipo', 'hardware', 'modelo.marca', 'sistemaOperativo', 'responsable'])
+            ->findOrFail($id);
+
+        $tecnico = \Illuminate\Support\Facades\Auth::user()->name ?? 'Josue Choque Gomez';
+
+        $historialMantenimientos = \App\Models\Mantenimiento::where('mantenible_type', 'equipo')
+            ->where('mantenible_id', $equipo->id)
+            ->orderBy('fecha_mantenimiento', 'desc')
+            ->take(10)
+            ->get();
+
+        $fallasHistorial = \App\Models\Mantenimiento::where('mantenible_type', 'equipo')
+            ->where('mantenible_id', $equipo->id)
+            ->whereNotNull('fallas_detectadas')
+            ->where('fallas_detectadas', '!=', '')
+            ->orderBy('fecha_mantenimiento', 'desc')
+            ->take(10)
+            ->get();
+
+        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('admin.equipos.hoja-vida-pdf', compact(
+            'equipo',
+            'tecnico',
+            'historialMantenimientos',
+            'fallasHistorial'
+        ));
+
+        $pdf->setPaper('A4', 'portrait');
+
+        $serie = $equipo->numero_serie ?: $equipo->nombre_dispositivo ?: $equipo->id;
+        return $pdf->download("Hoja-Vida-Equipo-{$serie}-" . date('Y-m-d') . ".pdf");
+    }
 }
 
