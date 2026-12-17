@@ -186,7 +186,7 @@ class ComputadoraController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'nombre_dispositivo' => 'required|string|max:100',
-            'numero_serie' => 'nullable|string|max:100|unique:equipos,numero_serie',
+            'numero_serie' => 'nullable|string|max:100|unique:computadoras,numero_serie',
             'direccion_ip' => 'nullable|string|max:45',
             'direccion_mac' => 'nullable|string|max:17',
             'fecha_adquisicion' => 'nullable|date',
@@ -273,7 +273,7 @@ class ComputadoraController extends Controller
         $equipo = $computadora;
         $validator = Validator::make($request->all(), [
             'nombre_dispositivo' => 'required|string|max:100',
-            'numero_serie' => 'nullable|string|max:100|unique:equipos,numero_serie,' . $equipo->id,
+            'numero_serie' => 'nullable|string|max:100|unique:computadoras,numero_serie,' . $equipo->id,
             'direccion_ip' => 'nullable|string|max:45',
             'direccion_mac' => 'nullable|string|max:17',
             'fecha_adquisicion' => 'nullable|date',
