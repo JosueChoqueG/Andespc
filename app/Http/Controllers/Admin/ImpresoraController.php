@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Impresora;
+use App\Models\Marca;
+use App\Models\Modelo;
 use App\Models\Oficina;
 use App\Models\Responsable;
 use App\Models\Agencia;
@@ -26,18 +28,18 @@ class ImpresoraController extends Controller
             return $this->sugerencias($request);
         }
 
-        $query = Impresora::with(['oficina.agencia', 'responsable', 'ultimoMantenimiento']);
+        $query = Impresora::with(['oficina.agencia', 'responsable', 'marca', 'modelo', 'ultimoMantenimiento']);
 
         // Filtro por término de búsqueda (multicampo)
         $searchTerm = trim($request->input('serie') ?? $request->input('search') ?? '');
         if ($searchTerm !== '') {
             $query->where(function ($q) use ($searchTerm) {
                 $q->where('serie_impresora', 'LIKE', "%{$searchTerm}%")
-                  ->orWhere('marca_impresora', 'LIKE', "%{$searchTerm}%")
-                  ->orWhere('modelo_impresora', 'LIKE', "%{$searchTerm}%")
                   ->orWhere('nombre_host', 'LIKE', "%{$searchTerm}%")
                   ->orWhere('direccion_ip', 'LIKE', "%{$searchTerm}%")
                   ->orWhere('tipo_conexion', 'LIKE', "%{$searchTerm}%")
+                  ->orWhereHas('marca', fn($m) => $m->where('nombre_marca', 'LIKE', "%{$searchTerm}%"))
+                  ->orWhereHas('modelo', fn($m) => $m->where('nombre_modelo', 'LIKE', "%{$searchTerm}%"))
                   ->orWhereHas('responsable', function ($r) use ($searchTerm) {
                       $r->where('nombre_responsable', 'LIKE', "%{$searchTerm}%");
                   })
@@ -89,14 +91,14 @@ class ImpresoraController extends Controller
             return response()->json([]);
         }
 
-        $query = Impresora::with(['oficina.agencia', 'responsable']);
+        $query = Impresora::with(['oficina.agencia', 'responsable', 'marca', 'modelo']);
 
         $query->where(function ($q) use ($term) {
             $q->where('serie_impresora', 'LIKE', "%{$term}%")
-              ->orWhere('marca_impresora', 'LIKE', "%{$term}%")
-              ->orWhere('modelo_impresora', 'LIKE', "%{$term}%")
               ->orWhere('nombre_host', 'LIKE', "%{$term}%")
               ->orWhere('direccion_ip', 'LIKE', "%{$term}%")
+              ->orWhereHas('marca', fn($m) => $m->where('nombre_marca', 'LIKE', "%{$term}%"))
+              ->orWhereHas('modelo', fn($m) => $m->where('nombre_modelo', 'LIKE', "%{$term}%"))
               ->orWhereHas('responsable', fn($r) => $r->where('nombre_responsable', 'LIKE', "%{$term}%"))
               ->orWhereHas('oficina', fn($o) => $o->where('nombre_oficina', 'LIKE', "%{$term}%"));
         });
@@ -141,7 +143,9 @@ class ImpresoraController extends Controller
         if ($request->ajax()) {
             $oficinas = Oficina::with('agencia')->orderBy('nombre_oficina')->get();
             $responsables = Responsable::orderBy('nombre_responsable')->get();
-            return view('admin.impresoras.partials.modal-create', compact('oficinas', 'responsables'))->render();
+            $marcas = Marca::orderBy('nombre_marca')->get();
+            $modelos = Modelo::with('marca')->orderBy('nombre_modelo')->get();
+            return view('admin.impresoras.partials.modal-create', compact('oficinas', 'responsables', 'marcas', 'modelos'))->render();
         }
 
         return redirect()->route('admin.impresoras.index');
@@ -154,19 +158,21 @@ class ImpresoraController extends Controller
     {
         $validator = Validator::make($request->all(), [
             'oficina_id' => 'required|exists:oficinas,id',
-            'tipo_impresora' => 'required|string|max:100',
-            'marca_impresora' => 'required|string|max:100',
-            'modelo_impresora' => 'required|string|max:100',
-            'serie_impresora' => 'required|string|max:100|unique:impresoras,serie_impresora',
+            'tipo_impresora' => 'required|string|max:50',
+            'marca_id' => 'required_without:marca_impresora|nullable|exists:marcas,id',
+            'modelo_id' => 'required_without:modelo_impresora|nullable|exists:modelos,id',
+            'marca_impresora' => 'nullable|string|max:50',
+            'modelo_impresora' => 'nullable|string|max:100',
+            'serie_impresora' => 'required|string|max:20|unique:impresoras,serie_impresora',
             'responsable_id' => 'nullable|exists:responsables,id',
-            'tipo_conexion' => 'nullable|in:USB,WIFI,ETHERNET,WIFI-DIRECT',
-            'direccion_ip' => 'nullable|string|max:50',
-            'nombre_host' => 'nullable|string|max:100',
-            'estado_impresora' => 'nullable|in:OPTIMO,BUENO,REGULAR,DEFICIENTE,DE BAJA',
+            'tipo_conexion' => 'nullable|in:USB,WIFI,ETHERNET,WIFI-DIRECT,SERIAL,WI-FI,BLUETOOTH',
+            'direccion_ip' => 'nullable|string|max:45',
+            'nombre_host' => 'nullable|string|max:50',
+            'estado_impresora' => 'nullable|in:Operativo,Operativo con Observacion,En mantenimiento,Fuera de servicio,Baja',
             'fecha_adquisicion' => 'nullable|date',
-            'velocidad_impresion' => 'nullable|string|max:50',
-            'modelo_consumible' => 'nullable|string|max:100',
-            'tipo_consumible' => 'nullable|string|max:100',
+            'velocidad_impresion' => 'nullable|string|max:15',
+            'modelo_consumible' => 'nullable|string|max:20',
+            'tipo_consumible' => 'nullable|string|max:20',
             'cantidad_impresion' => 'nullable|integer',
             'capacidad_impresion' => 'nullable|integer',
             'cantidad_escaneo' => 'nullable|integer',
@@ -184,7 +190,18 @@ class ImpresoraController extends Controller
                 ->with('error', 'Error en el formulario: ' . $validator->errors()->first());
         }
 
-        $impresora = Impresora::create($validator->validated());
+        $data = $validator->validated();
+        if (empty($data['marca_id']) && !empty($data['marca_impresora'])) {
+            $data['marca_id'] = Marca::firstOrCreate(['nombre_marca' => strtoupper(trim($data['marca_impresora']))])->id;
+        }
+        if (empty($data['modelo_id']) && !empty($data['modelo_impresora']) && !empty($data['marca_id'])) {
+            $data['modelo_id'] = Modelo::firstOrCreate([
+                'nombre_modelo' => trim($data['modelo_impresora']),
+                'marca_id' => $data['marca_id'],
+            ])->id;
+        }
+
+        $impresora = Impresora::create($data);
 
         if ($request->ajax()) {
             return response()->json([
@@ -203,7 +220,7 @@ class ImpresoraController extends Controller
      */
     public function show(Request $request, $id)
     {
-        $impresora = Impresora::with(['oficina.agencia', 'responsable', 'mantenimientos'])
+        $impresora = Impresora::with(['oficina.agencia', 'responsable', 'marca', 'modelo', 'mantenimientos'])
             ->findOrFail($id);
 
         if ($request->ajax()) {
@@ -218,12 +235,14 @@ class ImpresoraController extends Controller
      */
     public function edit(Request $request, $id)
     {
-        $impresora = Impresora::findOrFail($id);
+        $impresora = Impresora::with(['marca', 'modelo'])->findOrFail($id);
         $oficinas = Oficina::with('agencia')->orderBy('nombre_oficina')->get();
         $responsables = Responsable::orderBy('nombre_responsable')->get();
+        $marcas = Marca::orderBy('nombre_marca')->get();
+        $modelos = Modelo::with('marca')->orderBy('nombre_modelo')->get();
 
         if ($request->ajax()) {
-            return view('admin.impresoras.partials.modal-edit', compact('impresora', 'oficinas', 'responsables'))->render();
+            return view('admin.impresoras.partials.modal-edit', compact('impresora', 'oficinas', 'responsables', 'marcas', 'modelos'))->render();
         }
 
         return redirect()->route('admin.impresoras.index');
@@ -238,19 +257,21 @@ class ImpresoraController extends Controller
 
         $validator = Validator::make($request->all(), [
             'oficina_id' => 'required|exists:oficinas,id',
-            'tipo_impresora' => 'required|string|max:100',
-            'marca_impresora' => 'required|string|max:100',
-            'modelo_impresora' => 'required|string|max:100',
-            'serie_impresora' => 'required|string|max:100|unique:impresoras,serie_impresora,' . $id,
+            'tipo_impresora' => 'required|string|max:50',
+            'marca_id' => 'required_without:marca_impresora|nullable|exists:marcas,id',
+            'modelo_id' => 'required_without:modelo_impresora|nullable|exists:modelos,id',
+            'marca_impresora' => 'nullable|string|max:50',
+            'modelo_impresora' => 'nullable|string|max:100',
+            'serie_impresora' => 'required|string|max:20|unique:impresoras,serie_impresora,' . $id,
             'responsable_id' => 'nullable|exists:responsables,id',
-            'tipo_conexion' => 'nullable|in:USB,WIFI,ETHERNET,WIFI-DIRECT',
-            'direccion_ip' => 'nullable|string|max:50',
-            'nombre_host' => 'nullable|string|max:100',
-            'estado_impresora' => 'nullable|in:OPTIMO,BUENO,REGULAR,DEFICIENTE,DE BAJA',
+            'tipo_conexion' => 'nullable|in:USB,WIFI,ETHERNET,WIFI-DIRECT,SERIAL,WI-FI,BLUETOOTH',
+            'direccion_ip' => 'nullable|string|max:45',
+            'nombre_host' => 'nullable|string|max:50',
+            'estado_impresora' => 'nullable|in:Operativo,Operativo con Observacion,En mantenimiento,Fuera de servicio,Baja',
             'fecha_adquisicion' => 'nullable|date',
-            'velocidad_impresion' => 'nullable|string|max:50',
-            'modelo_consumible' => 'nullable|string|max:100',
-            'tipo_consumible' => 'nullable|string|max:100',
+            'velocidad_impresion' => 'nullable|string|max:15',
+            'modelo_consumible' => 'nullable|string|max:20',
+            'tipo_consumible' => 'nullable|string|max:20',
             'cantidad_impresion' => 'nullable|integer',
             'capacidad_impresion' => 'nullable|integer',
             'cantidad_escaneo' => 'nullable|integer',
@@ -265,7 +286,18 @@ class ImpresoraController extends Controller
             return redirect()->back()->withErrors($validator)->withInput();
         }
 
-        $impresora->update($validator->validated());
+        $data = $validator->validated();
+        if (empty($data['marca_id']) && !empty($data['marca_impresora'])) {
+            $data['marca_id'] = Marca::firstOrCreate(['nombre_marca' => strtoupper(trim($data['marca_impresora']))])->id;
+        }
+        if (empty($data['modelo_id']) && !empty($data['modelo_impresora']) && !empty($data['marca_id'])) {
+            $data['modelo_id'] = Modelo::firstOrCreate([
+                'nombre_modelo' => trim($data['modelo_impresora']),
+                'marca_id' => $data['marca_id'],
+            ])->id;
+        }
+
+        $impresora->update($data);
 
         if ($request->ajax()) {
             return response()->json([

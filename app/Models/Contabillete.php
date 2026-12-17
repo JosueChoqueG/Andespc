@@ -16,8 +16,8 @@ class Contabillete extends Model
     protected $fillable = [
         'oficina_id',
         'tipo_contabilletes',
-        'marca_contabilletes',
-        'modelo_contabilletes',
+        'marca_id',
+        'modelo_id',
         'fecha_adquisicion',
         'serie_contabilletes',
         'responsable_id',
@@ -26,13 +26,17 @@ class Contabillete extends Model
         'capacidad_bandeja',
         'tipo_deteccion',
         'pantalla_contabilletes',
-        'estado_contabilletes'
+        'estado_contabilletes',
+        'estado_activo_id',
     ];
 
     protected $casts = [
         'id' => 'integer',
         'oficina_id' => 'integer',
+        'marca_id' => 'integer',
+        'modelo_id' => 'integer',
         'responsable_id' => 'integer',
+        'estado_activo_id' => 'integer',
         'fecha_adquisicion' => 'date',
         'capacidad_tolva' => 'integer',
         'capacidad_bandeja' => 'integer',
@@ -42,13 +46,23 @@ class Contabillete extends Model
 
     // Constantes para los ENUMs
     const ESTADO_CONTABILLETE = [
-        'OPTIMO', 'BUENO', 'REGULAR', 'DEFICIENTE', 'DE BAJA'
+        'Operativo', 'Operativo con Observacion', 'En mantenimiento', 'Fuera de servicio', 'Baja'
     ];
 
     // Relaciones
     public function oficina(): BelongsTo
     {
         return $this->belongsTo(Oficina::class, 'oficina_id');
+    }
+
+    public function marca(): BelongsTo
+    {
+        return $this->belongsTo(Marca::class, 'marca_id');
+    }
+
+    public function modelo(): BelongsTo
+    {
+        return $this->belongsTo(Modelo::class, 'modelo_id');
     }
 
     public function responsable(): BelongsTo
@@ -58,23 +72,35 @@ class Contabillete extends Model
 
     public function mantenimientos(): HasMany
     {
-        return $this->hasMany(MantenimientoContabillete::class, 'mantenible_id');
+        return $this->hasMany(Mantenimiento::class, 'mantenible_id')
+            ->where('mantenible_type', 'contabillete')
+            ->orderBy('fecha_mantenimiento', 'desc');
+    }
+
+    public function getMarcaContabilletesAttribute(): string
+    {
+        return $this->marca?->nombre_marca ?? 'N/A';
+    }
+
+    public function getModeloContabilletesAttribute(): string
+    {
+        return $this->modelo?->nombre_modelo ?? 'N/A';
     }
 
     // Scopes para búsquedas comunes
     public function scopeActivos($query)
     {
-        return $query->whereIn('estado_contabilletes', ['OPTIMO', 'BUENO', 'REGULAR']);
+        return $query->whereIn('estado_contabilletes', ['Operativo', 'Operativo con Observacion', 'En mantenimiento']);
     }
 
     public function scopeOperativos($query)
     {
-        return $query->where('estado_contabilletes', 'OPTIMO');
+        return $query->where('estado_contabilletes', 'Operativo');
     }
 
     public function scopeDeBaja($query)
     {
-        return $query->where('estado_contabilletes', 'DE BAJA');
+        return $query->where('estado_contabilletes', 'Baja');
     }
 
     public function scopePorOficina($query, $oficinaId)
@@ -90,36 +116,29 @@ class Contabillete extends Model
     // Métodos útiles
     public function isActivo(): bool
     {
-        return in_array($this->estado_contabilletes, ['OPTIMO', 'BUENO', 'REGULAR']);
+        return in_array($this->estado_contabilletes, ['Operativo', 'Operativo con Observacion', 'En mantenimiento']);
     }
 
     public function isOptimo(): bool
     {
-        return $this->estado_contabilletes === 'OPTIMO';
+        return $this->estado_contabilletes === 'Operativo';
     }
 
     public function isDeBaja(): bool
     {
-        return $this->estado_contabilletes === 'DE BAJA';
+        return $this->estado_contabilletes === 'Baja';
     }
 
     public function ultimoMantenimiento()
     {
-        return $this->hasOne(MantenimientoContabillete::class, 'mantenible_id')
-            ->latest('fecha_mantenimiento');
+        return $this->hasOne(Mantenimiento::class, 'mantenible_id')
+            ->where('mantenible_type', 'contabillete')
+            ->latestOfMany('fecha_mantenimiento');
     }
 
     // Accessor para mostrar estado en español
     public function getEstadoTextoAttribute(): string
     {
-        $estados = [
-            'OPTIMO' => 'Óptimo',
-            'BUENO' => 'Bueno',
-            'REGULAR' => 'Regular',
-            'DEFICIENTE' => 'Deficiente',
-            'DE BAJA' => 'De Baja'
-        ];
-
-        return $estados[$this->estado_contabilletes] ?? $this->estado_contabilletes;
+        return $this->estado_contabilletes ?? 'N/A';
     }
 }

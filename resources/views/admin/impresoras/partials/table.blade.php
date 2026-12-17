@@ -56,20 +56,23 @@
         <tbody>
             @forelse($impresoras as $impresora)
             @php
-                $estado = strtoupper(trim($impresora->estado_impresora ?? ''));
+                $estado = trim($impresora->estado_impresora ?? '');
                 $estadoConf = [
-                    'OPTIMO'     => ['bg' => 'success', 'text' => 'success', 'icon' => 'bi-check-circle-fill'],
-                    'BUENO'      => ['bg' => 'info',    'text' => 'info',    'icon' => 'bi-hand-thumbs-up-fill'],
-                    'REGULAR'    => ['bg' => 'warning', 'text' => 'warning', 'icon' => 'bi-exclamation-triangle-fill'],
-                    'DEFICIENTE' => ['bg' => 'danger',  'text' => 'danger',  'icon' => 'bi-slash-circle-fill'],
-                    'DE BAJA'    => ['bg' => 'secondary','text' => 'secondary','icon' => 'bi-x-circle-fill'],
+                    'Operativo'                 => ['bg' => 'success',   'text' => 'success',   'icon' => 'bi-check-circle-fill'],
+                    'Operativo con Observacion' => ['bg' => 'warning',   'text' => 'warning',   'icon' => 'bi-exclamation-triangle-fill'],
+                    'En mantenimiento'          => ['bg' => 'info',      'text' => 'info',      'icon' => 'bi-tools'],
+                    'Fuera de servicio'         => ['bg' => 'danger',    'text' => 'danger',    'icon' => 'bi-slash-circle-fill'],
+                    'Baja'                      => ['bg' => 'secondary', 'text' => 'secondary', 'icon' => 'bi-x-circle-fill'],
                 ][$estado] ?? ['bg' => 'secondary', 'text' => 'secondary', 'icon' => 'bi-circle-fill'];
 
                 $iconosConexion = [
                     'USB'         => 'bi-usb-symbol text-primary',
                     'WIFI'        => 'bi-wifi text-success',
+                    'WI-FI'       => 'bi-wifi text-success',
                     'ETHERNET'    => 'bi-diagram-3 text-info',
-                    'WIFI-DIRECT' => 'bi-wifi text-warning'
+                    'WIFI-DIRECT' => 'bi-wifi text-warning',
+                    'SERIAL'      => 'bi-plug text-warning',
+                    'BLUETOOTH'   => 'bi-bluetooth text-primary',
                 ];
                 $iconConn = $iconosConexion[$impresora->tipo_conexion] ?? 'bi-plug text-secondary';
             @endphp

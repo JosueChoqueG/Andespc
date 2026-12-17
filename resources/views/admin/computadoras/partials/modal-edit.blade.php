@@ -65,7 +65,7 @@
                 <div class="col-md-4 col-sm-6">
                     <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Estado <span class="text-danger">*</span></label>
                     <select name="estado_equipo" class="form-select form-select-sm py-1" required>
-                        @foreach(['Operativo', 'Operativo con Observacion', 'En mantenimiento', 'Fuera de servicio', 'De baja'] as $st)
+                        @foreach(['Operativo', 'Operativo con Observacion', 'En mantenimiento', 'Fuera de servicio', 'Baja'] as $st)
                             <option value="{{ $st }}" {{ $equipo->estado_equipo == $st ? 'selected' : '' }}>{{ $st }}</option>
                         @endforeach
                     </select>

@@ -16,8 +16,8 @@ class Impresora extends Model
     protected $fillable = [
         'oficina_id',
         'tipo_impresora',
-        'marca_impresora',
-        'modelo_impresora',
+        'marca_id',
+        'modelo_id',
         'fecha_adquisicion',
         'serie_impresora',
         'responsable_id',
@@ -25,6 +25,7 @@ class Impresora extends Model
         'nombre_host',
         'direccion_ip',
         'estado_impresora',
+        'estado_activo_id',
         'velocidad_impresion',
         'modelo_consumible',
         'tipo_consumible',
@@ -38,7 +39,10 @@ class Impresora extends Model
     protected $casts = [
         'id' => 'integer',
         'oficina_id' => 'integer',
+        'marca_id' => 'integer',
+        'modelo_id' => 'integer',
         'responsable_id' => 'integer',
+        'estado_activo_id' => 'integer',
         'fecha_adquisicion' => 'date',
         'cantidad_impresion' => 'integer',
         'capacidad_impresion' => 'integer',
@@ -51,17 +55,27 @@ class Impresora extends Model
 
     // Constantes para los ENUMs
     const TIPO_CONEXION = [
-        'USB', 'WIFI', 'ETHERNET', 'WIFI-DIRECT'
+        'USB', 'WIFI', 'ETHERNET', 'WIFI-DIRECT', 'SERIAL', 'WI-FI', 'BLUETOOTH'
     ];
 
     const ESTADO_IMPRESORA = [
-        'OPTIMO', 'BUENO', 'REGULAR', 'DEFICIENTE', 'DE BAJA'
+        'Operativo', 'Operativo con Observacion', 'En mantenimiento', 'Fuera de servicio', 'Baja'
     ];
 
     // Relaciones
     public function oficina(): BelongsTo
     {
         return $this->belongsTo(Oficina::class, 'oficina_id');
+    }
+
+    public function marca(): BelongsTo
+    {
+        return $this->belongsTo(Marca::class, 'marca_id');
+    }
+
+    public function modelo(): BelongsTo
+    {
+        return $this->belongsTo(Modelo::class, 'modelo_id');
     }
 
     public function responsable(): BelongsTo
@@ -71,23 +85,35 @@ class Impresora extends Model
 
     public function mantenimientos(): HasMany
     {
-        return $this->hasMany(MantenimientoImpresora::class, 'mantenible_id');
+        return $this->hasMany(Mantenimiento::class, 'mantenible_id')
+            ->where('mantenible_type', 'impresora')
+            ->orderBy('fecha_mantenimiento', 'desc');
+    }
+
+    public function getMarcaImpresoraAttribute(): string
+    {
+        return $this->marca?->nombre_marca ?? 'N/A';
+    }
+
+    public function getModeloImpresoraAttribute(): string
+    {
+        return $this->modelo?->nombre_modelo ?? 'N/A';
     }
 
     // Scopes para búsquedas comunes
     public function scopeActivos($query)
     {
-        return $query->whereIn('estado_impresora', ['OPTIMO', 'BUENO', 'REGULAR']);
+        return $query->whereIn('estado_impresora', ['Operativo', 'Operativo con Observacion', 'En mantenimiento']);
     }
 
     public function scopeOperativos($query)
     {
-        return $query->where('estado_impresora', 'OPTIMO');
+        return $query->where('estado_impresora', 'Operativo');
     }
 
     public function scopeDeBaja($query)
     {
-        return $query->where('estado_impresora', 'DE BAJA');
+        return $query->where('estado_impresora', 'Baja');
     }
 
     public function scopePorOficina($query, $oficinaId)
@@ -108,17 +134,17 @@ class Impresora extends Model
     // Métodos útiles
     public function isActiva(): bool
     {
-        return in_array($this->estado_impresora, ['OPTIMO', 'BUENO', 'REGULAR']);
+        return in_array($this->estado_impresora, ['Operativo', 'Operativo con Observacion', 'En mantenimiento']);
     }
 
     public function isOptima(): bool
     {
-        return $this->estado_impresora === 'OPTIMO';
+        return $this->estado_impresora === 'Operativo';
     }
 
     public function isDeBaja(): bool
     {
-        return $this->estado_impresora === 'DE BAJA';
+        return $this->estado_impresora === 'Baja';
     }
 
     public function getPorcentajeVidaUtil(): ?float
@@ -132,22 +158,15 @@ class Impresora extends Model
 
     public function ultimoMantenimiento()
     {
-        return $this->hasOne(MantenimientoImpresora::class, 'mantenible_id')
-            ->latest('fecha_mantenimiento');
+        return $this->hasOne(Mantenimiento::class, 'mantenible_id')
+            ->where('mantenible_type', 'impresora')
+            ->latestOfMany('fecha_mantenimiento');
     }
 
     // Accessor para mostrar estado en español
     public function getEstadoTextoAttribute(): string
     {
-        $estados = [
-            'OPTIMO' => 'Óptimo',
-            'BUENO' => 'Bueno',
-            'REGULAR' => 'Regular',
-            'DEFICIENTE' => 'Deficiente',
-            'DE BAJA' => 'De Baja'
-        ];
-
-        return $estados[$this->estado_impresora] ?? $this->estado_impresora;
+        return $this->estado_impresora ?? 'N/A';
     }
 
     // Accessor para tipo de conexión
@@ -156,10 +175,13 @@ class Impresora extends Model
         $tipos = [
             'USB' => 'USB',
             'WIFI' => 'WiFi',
+            'WI-FI' => 'WiFi',
             'ETHERNET' => 'Ethernet',
-            'WIFI-DIRECT' => 'WiFi Direct'
+            'WIFI-DIRECT' => 'WiFi Direct',
+            'SERIAL' => 'Serial',
+            'BLUETOOTH' => 'Bluetooth',
         ];
 
-        return $tipos[$this->tipo_conexion] ?? $this->tipo_conexion;
+        return $tipos[$this->tipo_conexion] ?? ($this->tipo_conexion ?? 'N/A');
     }
 }

@@ -21,6 +21,7 @@ class Computadora extends Model
         'direccion_ip',
         'fecha_adquisicion',
         'estado_equipo',
+        'estado_activo_id',
         'observacion',
         'copias_seguridad',
         'depreciacion_anual',
@@ -71,13 +72,17 @@ class Computadora extends Model
     // Relación con mantenimientos
     public function mantenimientos()
     {
-        return $this->hasMany(MantenimientoPc::class, 'mantenible_id')->orderBy('fecha_mantenimiento', 'desc');
+        return $this->hasMany(Mantenimiento::class, 'mantenible_id')
+            ->where('mantenible_type', 'equipo')
+            ->orderBy('fecha_mantenimiento', 'desc');
     }
 
     // Último mantenimiento
     public function ultimoMantenimiento()
     {
-        return $this->hasOne(MantenimientoPc::class, 'mantenible_id')->latestOfMany('fecha_mantenimiento');
+        return $this->hasOne(Mantenimiento::class, 'mantenible_id')
+            ->where('mantenible_type', 'equipo')
+            ->latestOfMany('fecha_mantenimiento');
     }
 
     // Accesor para obtener el nombre completo del hardware

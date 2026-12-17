@@ -56,13 +56,13 @@
         <tbody>
             @forelse($contabilletes as $contabillete)
             @php
-                $estado = strtoupper(trim($contabillete->estado_contabilletes ?? ''));
+                $estado = trim($contabillete->estado_contabilletes ?? '');
                 $estadoConf = [
-                    'OPTIMO'     => ['bg' => 'success', 'text' => 'success', 'icon' => 'bi-check-circle-fill'],
-                    'BUENO'      => ['bg' => 'info',    'text' => 'info',    'icon' => 'bi-hand-thumbs-up-fill'],
-                    'REGULAR'    => ['bg' => 'warning', 'text' => 'warning', 'icon' => 'bi-exclamation-triangle-fill'],
-                    'DEFICIENTE' => ['bg' => 'danger',  'text' => 'danger',  'icon' => 'bi-slash-circle-fill'],
-                    'DE BAJA'    => ['bg' => 'secondary','text' => 'secondary','icon' => 'bi-x-circle-fill'],
+                    'Operativo'                 => ['bg' => 'success',   'text' => 'success',   'icon' => 'bi-check-circle-fill'],
+                    'Operativo con Observacion' => ['bg' => 'warning',   'text' => 'warning',   'icon' => 'bi-exclamation-triangle-fill'],
+                    'En mantenimiento'          => ['bg' => 'info',      'text' => 'info',      'icon' => 'bi-tools'],
+                    'Fuera de servicio'         => ['bg' => 'danger',    'text' => 'danger',    'icon' => 'bi-slash-circle-fill'],
+                    'Baja'                      => ['bg' => 'secondary', 'text' => 'secondary', 'icon' => 'bi-x-circle-fill'],
                 ][$estado] ?? ['bg' => 'secondary', 'text' => 'secondary', 'icon' => 'bi-circle-fill'];
             @endphp
             <tr>

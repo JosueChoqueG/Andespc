@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Contabillete;
+use App\Models\Marca;
+use App\Models\Modelo;
 use App\Models\Oficina;
 use App\Models\Responsable;
 use App\Models\Agencia;
@@ -27,7 +29,7 @@ class ContabilleteController extends Controller
             return $this->sugerencias($request);
         }
 
-        $query = Contabillete::with(['oficina.agencia', 'responsable', 'ultimoMantenimiento']);
+        $query = Contabillete::with(['oficina.agencia', 'responsable', 'marca', 'modelo', 'ultimoMantenimiento']);
 
         // Filtro por término de búsqueda (multicampo)
         $searchTerm = trim($request->input('serie') ?? $request->input('search') ?? '');
@@ -39,11 +41,11 @@ class ContabilleteController extends Controller
 
                 $query->where(function ($q) use ($term) {
                     $q->where('serie_contabilletes', 'LIKE', "%{$term}%")
-                      ->orWhere('marca_contabilletes', 'LIKE', "%{$term}%")
-                      ->orWhere('modelo_contabilletes', 'LIKE', "%{$term}%")
                       ->orWhere('tipo_contabilletes', 'LIKE', "%{$term}%")
                       ->orWhere('tipo_deteccion', 'LIKE', "%{$term}%")
                       ->orWhere('pantalla_contabilletes', 'LIKE', "%{$term}%")
+                      ->orWhereHas('marca', fn($m) => $m->where('nombre_marca', 'LIKE', "%{$term}%"))
+                      ->orWhereHas('modelo', fn($m) => $m->where('nombre_modelo', 'LIKE', "%{$term}%"))
                       ->orWhereHas('responsable', function ($r) use ($term) {
                           $r->where('nombre_responsable', 'LIKE', "%{$term}%");
                       })
@@ -95,7 +97,7 @@ class ContabilleteController extends Controller
             return response()->json([]);
         }
 
-        $query = Contabillete::with(['oficina.agencia', 'responsable']);
+        $query = Contabillete::with(['oficina.agencia', 'responsable', 'marca', 'modelo']);
 
         $terms = explode(' ', $term);
         foreach ($terms as $t) {
@@ -104,9 +106,9 @@ class ContabilleteController extends Controller
 
             $query->where(function ($q) use ($t) {
                 $q->where('serie_contabilletes', 'LIKE', "%{$t}%")
-                  ->orWhere('marca_contabilletes', 'LIKE', "%{$t}%")
-                  ->orWhere('modelo_contabilletes', 'LIKE', "%{$t}%")
                   ->orWhere('tipo_contabilletes', 'LIKE', "%{$t}%")
+                  ->orWhereHas('marca', fn($m) => $m->where('nombre_marca', 'LIKE', "%{$t}%"))
+                  ->orWhereHas('modelo', fn($m) => $m->where('nombre_modelo', 'LIKE', "%{$t}%"))
                   ->orWhereHas('responsable', fn($r) => $r->where('nombre_responsable', 'LIKE', "%{$t}%"))
                   ->orWhereHas('oficina', fn($o) => $o->where('nombre_oficina', 'LIKE', "%{$t}%"));
             });
@@ -150,9 +152,11 @@ class ContabilleteController extends Controller
     {
         $oficinas = Oficina::with('agencia')->orderBy('nombre_oficina')->get();
         $responsables = Responsable::orderBy('nombre_responsable')->get();
+        $marcas = Marca::orderBy('nombre_marca')->get();
+        $modelos = Modelo::with('marca')->orderBy('nombre_modelo')->get();
 
         if ($request->ajax()) {
-            return view('admin.contabilletes.partials.modal-create', compact('oficinas', 'responsables'))->render();
+            return view('admin.contabilletes.partials.modal-create', compact('oficinas', 'responsables', 'marcas', 'modelos'))->render();
         }
 
         return redirect()->route('admin.contabilletes.index');
@@ -166,11 +170,13 @@ class ContabilleteController extends Controller
         $validator = Validator::make($request->all(), [
             'oficina_id' => 'required|exists:oficinas,id',
             'tipo_contabilletes' => 'required|string|max:50',
-            'marca_contabilletes' => 'required|string|max:50',
-            'modelo_contabilletes' => 'required|string|max:50',
+            'marca_id' => 'required_without:marca_contabilletes|nullable|exists:marcas,id',
+            'modelo_id' => 'required_without:modelo_contabilletes|nullable|exists:modelos,id',
+            'marca_contabilletes' => 'nullable|string|max:50',
+            'modelo_contabilletes' => 'nullable|string|max:50',
             'serie_contabilletes' => 'required|string|max:50|unique:contabilletes,serie_contabilletes',
             'responsable_id' => 'nullable|exists:responsables,id',
-            'estado_contabilletes' => 'nullable|in:OPTIMO,BUENO,REGULAR,DEFICIENTE,DE BAJA',
+            'estado_contabilletes' => 'nullable|in:Operativo,Operativo con Observacion,En mantenimiento,Fuera de servicio,Baja',
             'fecha_adquisicion' => 'nullable|date',
             'velocidad_contabilletes' => 'nullable|string|max:15',
             'capacidad_tolva' => 'nullable|integer|min:0',
@@ -189,7 +195,18 @@ class ContabilleteController extends Controller
                 ->with('error', 'Error en el formulario: ' . $validator->errors()->first());
         }
 
-        $contabillete = Contabillete::create($validator->validated());
+        $data = $validator->validated();
+        if (empty($data['marca_id']) && !empty($data['marca_contabilletes'])) {
+            $data['marca_id'] = Marca::firstOrCreate(['nombre_marca' => strtoupper(trim($data['marca_contabilletes']))])->id;
+        }
+        if (empty($data['modelo_id']) && !empty($data['modelo_contabilletes']) && !empty($data['marca_id'])) {
+            $data['modelo_id'] = Modelo::firstOrCreate([
+                'nombre_modelo' => trim($data['modelo_contabilletes']),
+                'marca_id' => $data['marca_id'],
+            ])->id;
+        }
+
+        $contabillete = Contabillete::create($data);
 
         if ($request->ajax()) {
             return response()->json([
@@ -208,7 +225,7 @@ class ContabilleteController extends Controller
      */
     public function show(Request $request, $id)
     {
-        $contabillete = Contabillete::with(['oficina.agencia', 'responsable', 'mantenimientos'])
+        $contabillete = Contabillete::with(['oficina.agencia', 'responsable', 'marca', 'modelo', 'mantenimientos'])
             ->findOrFail($id);
 
         if ($request->ajax()) {
@@ -223,12 +240,14 @@ class ContabilleteController extends Controller
      */
     public function edit(Request $request, $id)
     {
-        $contabillete = Contabillete::findOrFail($id);
+        $contabillete = Contabillete::with(['marca', 'modelo'])->findOrFail($id);
         $oficinas = Oficina::with('agencia')->orderBy('nombre_oficina')->get();
         $responsables = Responsable::orderBy('nombre_responsable')->get();
+        $marcas = Marca::orderBy('nombre_marca')->get();
+        $modelos = Modelo::with('marca')->orderBy('nombre_modelo')->get();
 
         if ($request->ajax()) {
-            return view('admin.contabilletes.partials.modal-edit', compact('contabillete', 'oficinas', 'responsables'))->render();
+            return view('admin.contabilletes.partials.modal-edit', compact('contabillete', 'oficinas', 'responsables', 'marcas', 'modelos'))->render();
         }
 
         return redirect()->route('admin.contabilletes.index');
@@ -244,11 +263,13 @@ class ContabilleteController extends Controller
         $validator = Validator::make($request->all(), [
             'oficina_id' => 'required|exists:oficinas,id',
             'tipo_contabilletes' => 'required|string|max:50',
-            'marca_contabilletes' => 'required|string|max:50',
-            'modelo_contabilletes' => 'required|string|max:50',
+            'marca_id' => 'required_without:marca_contabilletes|nullable|exists:marcas,id',
+            'modelo_id' => 'required_without:modelo_contabilletes|nullable|exists:modelos,id',
+            'marca_contabilletes' => 'nullable|string|max:50',
+            'modelo_contabilletes' => 'nullable|string|max:50',
             'serie_contabilletes' => 'required|string|max:50|unique:contabilletes,serie_contabilletes,' . $id,
             'responsable_id' => 'nullable|exists:responsables,id',
-            'estado_contabilletes' => 'nullable|in:OPTIMO,BUENO,REGULAR,DEFICIENTE,DE BAJA',
+            'estado_contabilletes' => 'nullable|in:Operativo,Operativo con Observacion,En mantenimiento,Fuera de servicio,Baja',
             'fecha_adquisicion' => 'nullable|date',
             'velocidad_contabilletes' => 'nullable|string|max:15',
             'capacidad_tolva' => 'nullable|integer|min:0',
@@ -258,10 +279,32 @@ class ContabilleteController extends Controller
         ]);
 
         if ($validator->fails()) {
+            if ($request->ajax()) {
+                return response()->json(['success' => false, 'errors' => $validator->errors()], 422);
+            }
             return redirect()->back()->withErrors($validator)->withInput();
         }
 
-        $contabillete->update($validator->validated());
+        $data = $validator->validated();
+        if (empty($data['marca_id']) && !empty($data['marca_contabilletes'])) {
+            $data['marca_id'] = Marca::firstOrCreate(['nombre_marca' => strtoupper(trim($data['marca_contabilletes']))])->id;
+        }
+        if (empty($data['modelo_id']) && !empty($data['modelo_contabilletes']) && !empty($data['marca_id'])) {
+            $data['modelo_id'] = Modelo::firstOrCreate([
+                'nombre_modelo' => trim($data['modelo_contabilletes']),
+                'marca_id' => $data['marca_id'],
+            ])->id;
+        }
+
+        $contabillete->update($data);
+
+        if ($request->ajax()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Contadora de billetes actualizada correctamente.',
+                'contabillete' => $contabillete
+            ]);
+        }
 
         return redirect()->route('admin.contabilletes.index')
             ->with('success', 'Contadora de billetes actualizada correctamente');
@@ -352,7 +395,7 @@ class ContabilleteController extends Controller
 
     public function exportarExcel(Request $request)
     {
-        $query = Contabillete::with(['oficina.agencia', 'responsable', 'ultimoMantenimiento']);
+        $query = Contabillete::with(['oficina.agencia', 'responsable', 'marca', 'modelo', 'ultimoMantenimiento']);
 
         // Filtro por término de búsqueda (multicampo)
         $searchTerm = trim($request->input('serie') ?? $request->input('search') ?? '');
@@ -364,11 +407,11 @@ class ContabilleteController extends Controller
 
                 $query->where(function ($q) use ($term) {
                     $q->where('serie_contabilletes', 'LIKE', "%{$term}%")
-                      ->orWhere('marca_contabilletes', 'LIKE', "%{$term}%")
-                      ->orWhere('modelo_contabilletes', 'LIKE', "%{$term}%")
                       ->orWhere('tipo_contabilletes', 'LIKE', "%{$term}%")
                       ->orWhere('tipo_deteccion', 'LIKE', "%{$term}%")
                       ->orWhere('pantalla_contabilletes', 'LIKE', "%{$term}%")
+                      ->orWhereHas('marca', fn($m) => $m->where('nombre_marca', 'LIKE', "%{$term}%"))
+                      ->orWhereHas('modelo', fn($m) => $m->where('nombre_modelo', 'LIKE', "%{$term}%"))
                       ->orWhereHas('responsable', function ($r) use ($term) {
                           $r->where('nombre_responsable', 'LIKE', "%{$term}%");
                       })

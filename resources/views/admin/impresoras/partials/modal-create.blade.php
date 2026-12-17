@@ -1,32 +1,32 @@
-{{-- Modal Create: Nueva Impresora (Ultra Compacto & Estético) --}}
-<div class="modal-header py-2 px-3 text-white" style="background: linear-gradient(135deg, #0d6efd 0%, #0a58ca 100%);">
+{{-- Modal Create: Nueva Impresora --}}
+<div class="modal-header py-2.5 px-3 text-white border-0" style="background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%);">
     <div class="d-flex align-items-center gap-2">
-        <div class="bg-white bg-opacity-25 rounded-circle d-flex align-items-center justify-content-center" style="width: 30px; height: 30px;">
-            <i class="bi bi-printer-fill text-white small"></i>
+        <div class="rounded-2 d-flex align-items-center justify-content-center" style="width: 34px; height: 34px; background: rgba(255,255,255,0.18);">
+            <i class="bi bi-printer-fill text-white fs-6"></i>
         </div>
         <div>
-            <span class="modal-title fw-bold text-white fs-6 d-block lh-sm">Nueva Impresora</span>
-            <span class="text-white-50" style="font-size: 0.95rem;">Registrar un nuevo dispositivo de impresión</span>
+            <h6 class="modal-title fw-bold text-white mb-0" style="font-size: 0.95rem;">Nueva Impresora</h6>
+            <div class="text-white-50" style="font-size: 0.74rem;">Registrar dispositivo de impresión o ticketera térmica</div>
         </div>
     </div>
-    <button type="button" class="btn-close btn-close-white btn-sm" data-bs-dismiss="modal" aria-label="Close"></button>
+    <button type="button" class="btn-close btn-close-white btn-sm" data-bs-dismiss="modal" aria-label="Cerrar"></button>
 </div>
 
 <form action="{{ route('admin.impresoras.store') }}" method="POST" id="form-crear-impresora-modal">
     @csrf
 
-    <div class="modal-body p-3" style="max-height: 82vh; overflow-y: auto; font-size: 1rem;">
-        <div id="modal-impresora-errors" class="alert alert-danger py-1.5 px-3 small d-none mb-2"></div>
+    <div class="modal-body p-3 bg-light bg-opacity-50" style="max-height: 78vh; overflow-y: auto; font-size: 0.82rem;">
+        <div id="modal-impresora-errors" class="alert alert-danger py-2 px-3 small d-none mb-2.5"></div>
 
         {{-- Sección 1: Identificación y Asignación --}}
-        <div class="border rounded-2 p-2.5 mb-2.5 bg-white">
-            <div class="text-primary fw-semibold mb-1" style="font-size: 0.95rem;">
-                <i class="bi bi-tag me-1"></i> 1. IDENTIFICACIÓN Y ASIGNACIÓN
+        <div class="border rounded-3 p-2.5 mb-2.5 bg-white shadow-xs" style="border-left: 3px solid #2563eb !important;">
+            <div class="text-primary fw-bold mb-2 d-flex align-items-center gap-1" style="font-size: 0.76rem; letter-spacing: 0.4px;">
+                <i class="bi bi-tag-fill"></i> 1. IDENTIFICACIÓN Y ASIGNACIÓN
             </div>
-            <div class="row g-2.5">
-                <div class="col-md-3 col-sm-6">
-                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Oficina <span class="text-danger">*</span></label>
-                    <select name="oficina_id" class="form-select form-select-sm py-1 modal-select2" required>
+            <div class="row g-2">
+                <div class="col-md-4 col-sm-6">
+                    <label class="form-label mb-0.5 fw-semibold text-secondary" style="font-size: 0.76rem;">Oficina <span class="text-danger">*</span></label>
+                    <select name="oficina_id" class="form-select form-select-sm modal-select2" required>
                         <option value="">Seleccione Oficina</option>
                         @foreach($oficinas as $oficina)
                             <option value="{{ $oficina->id }}" {{ old('oficina_id') == $oficina->id ? 'selected' : '' }}>
@@ -35,10 +35,10 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-2 col-sm-6">
-                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Responsable</label>
-                    <select name="responsable_id" class="form-select form-select-sm py-1 modal-select2">
-                        <option value="">Seleccione Responsable</option>
+                <div class="col-md-4 col-sm-6">
+                    <label class="form-label mb-0.5 fw-semibold text-secondary" style="font-size: 0.76rem;">Responsable</label>
+                    <select name="responsable_id" class="form-select form-select-sm modal-select2">
+                        <option value="">— Sin asignar —</option>
                         @foreach($responsables as $resp)
                             <option value="{{ $resp->id }}" {{ old('responsable_id') == $resp->id ? 'selected' : '' }}>
                                 {{ $resp->nombre_responsable }}
@@ -46,141 +46,136 @@
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-3 col-sm-6">
-                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Tipo de Impresora <span class="text-danger">*</span></label>
-                    <select name="tipo_impresora" class="form-select form-select-sm py-1" required>
+                <div class="col-md-4 col-sm-6">
+                    <label class="form-label mb-0.5 fw-semibold text-secondary" style="font-size: 0.76rem;">Tipo de Impresora <span class="text-danger">*</span></label>
+                    <select name="tipo_impresora" class="form-select form-select-sm" required>
                         <option value="">Seleccione</option>
-                        @foreach(['Inyección', 'Multifuncional', 'Escaner', 'Térmica POS'] as $tipo)
+                        @foreach(['Multifuncional', 'Láser', 'Inyección', 'Escaner', 'Térmica POS'] as $tipo)
                             <option value="{{ $tipo }}" {{ old('tipo_impresora') === $tipo ? 'selected' : '' }}>{{ $tipo }}</option>
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-2 col-sm-6">
-                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Marca <span class="text-danger">*</span></label>        
-                    <select name="marca_impresora" class="form-select form-select-sm py-1">
-                        @foreach ( ["KYOCERA","HP","BROTHER","Avision"] as $est)
-                            <option value="{{ $est }}" {{ old('marca_impresora') === $est ? 'selected' : '' }}>{{ $est }}</option>        
-                        @endforeach
-                    </select>        
-                </div>
-                <div class="col-md-2 col-sm-6">
-                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Modelo <span class="text-danger">*</span></label>
-
-                    <select name="modelo_impresora" class="form-select form-select-sm py-1">
-                        @foreach(['M2640', 'M3655idn', 'MA4500ix', 'MA5500ifx', 'HP LaserJet Tank MFP M634', 'HP LaserJet PRO MFP M225dw', 'HP LaserJet Tank MFP 2602sdw', 'HP LaserJet Pro M15w', 'HP Smart Tank 750', 'FF-1905B'] as $est)
-                            <option value="{{ $est }}" {{ old('modelo_impresora') === $est ? 'selected' : '' }}>{{ $est }}</option>
+                <div class="col-md-3 col-sm-6">
+                    <label class="form-label mb-0.5 fw-semibold text-secondary" style="font-size: 0.76rem;">Marca <span class="text-danger">*</span></label>
+                    <select name="marca_id" class="form-select form-select-sm modal-select2" required>
+                        <option value="">Seleccione Marca</option>
+                        @foreach($marcas as $marca)
+                            <option value="{{ $marca->id }}" {{ old('marca_id') == $marca->id ? 'selected' : '' }}>{{ $marca->nombre_marca }}</option>
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-2 col-sm-6">
-                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Número de Serie <span class="text-danger">*</span></label>
-                    <input type="text" name="serie_impresora" class="form-control form-control-sm py-1"
-                           value="{{ old('serie_impresora') }}" placeholder="VND3K0..." required>
-                </div>
-                <div class="col-md-2 col-sm-6">
-                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Estado</label>
-                    <select name="estado_impresora" class="form-select form-select-sm py-1">
-                        @foreach(['OPTIMO', 'BUENO', 'REGULAR', 'DEFICIENTE', 'DE BAJA'] as $est)
-                            <option value="{{ $est }}" {{ old('estado_impresora', 'BUENO') === $est ? 'selected' : '' }}>{{ $est }}</option>
+                <div class="col-md-3 col-sm-6">
+                    <label class="form-label mb-0.5 fw-semibold text-secondary" style="font-size: 0.76rem;">Modelo <span class="text-danger">*</span></label>
+                    <select name="modelo_id" class="form-select form-select-sm modal-select2" required>
+                        <option value="">Seleccione Modelo</option>
+                        @foreach($modelos as $modelo)
+                            <option value="{{ $modelo->id }}" {{ old('modelo_id') == $modelo->id ? 'selected' : '' }}>
+                                {{ $modelo->nombre_modelo }} ({{ $modelo->marca->nombre_marca ?? '' }})
+                            </option>
                         @endforeach
                     </select>
                 </div>
-                <div class="col-md-2 col-sm-6">
-                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Fecha Adquisición</label>
-                    <input type="date" name="fecha_adquisicion" class="form-control form-control-sm py-1"
-                           value="{{ old('fecha_adquisicion') }}">
+                <div class="col-md-3 col-sm-6">
+                    <label class="form-label mb-0.5 fw-semibold text-secondary" style="font-size: 0.76rem;">N° de Serie <span class="text-danger">*</span></label>
+                    <input type="text" name="serie_impresora" class="form-control form-control-sm font-monospace"
+                           value="{{ old('serie_impresora') }}" placeholder="VND3K0..." maxlength="20" required>
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <label class="form-label mb-0.5 fw-semibold text-secondary" style="font-size: 0.76rem;">Estado</label>
+                    <select name="estado_impresora" class="form-select form-select-sm">
+                        @foreach(\App\Models\Impresora::ESTADO_IMPRESORA as $est)
+                            <option value="{{ $est }}" {{ old('estado_impresora', 'Operativo') === $est ? 'selected' : '' }}>{{ $est }}</option>
+                        @endforeach
+                    </select>
                 </div>
             </div>
         </div>
 
         {{-- Sección 2: Conectividad y Red --}}
-        <div class="border rounded-2 p-2.5 mb-2.5 bg-white">
-            <div class="text-purple fw-semibold mb-1" style="font-size: 0.95rem; color: #6f42c1;">
-                <i class="bi bi-wifi me-1"></i> 2. CONECTIVIDAD Y RED
+        <div class="border rounded-3 p-2.5 mb-2.5 bg-white shadow-xs" style="border-left: 3px solid #7c3aed !important;">
+            <div class="fw-bold mb-2 d-flex align-items-center gap-1" style="font-size: 0.76rem; letter-spacing: 0.4px; color: #7c3aed;">
+                <i class="bi bi-wifi"></i> 2. CONECTIVIDAD Y RED
             </div>
-            <div class="row g-2.5">
-                <div class="col-md-2 col-sm-6">
-                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Tipo Conexión</label>
-                    <select name="tipo_conexion" class="form-select form-select-sm py-1">
+            <div class="row g-2">
+                <div class="col-md-3 col-sm-6">
+                    <label class="form-label mb-0.5 fw-semibold text-secondary" style="font-size: 0.76rem;">Tipo Conexión</label>
+                    <select name="tipo_conexion" class="form-select form-select-sm">
                         <option value="">Seleccione</option>
-                        @foreach(['USB', 'WIFI', 'ETHERNET', 'WIFI-DIRECT', 'SERIAL', 'BLUETOOTH'] as $con)
-                            <option value="{{ $con }}" {{ old('tipo_conexion') === $con ? 'selected' : '' }}>{{ $con }}</option>
+                        @foreach(\App\Models\Impresora::TIPO_CONEXION as $con)
+                            <option value="{{ $con }}" {{ old('tipo_conexion', 'ETHERNET') === $con ? 'selected' : '' }}>{{ $con }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="col-md-3 col-sm-6">
-                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Nombre Host</label>
-                    <input type="text" name="nombre_host" class="form-control form-control-sm py-1"
+                    <label class="form-label mb-0.5 fw-semibold text-secondary" style="font-size: 0.76rem;">Nombre Host</label>
+                    <input type="text" name="nombre_host" class="form-control form-control-sm"
                            value="{{ old('nombre_host') }}" placeholder="PRN-OFICINA-01">
                 </div>
-                <div class="col-md-2 col-sm-12">
-                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Dirección IP</label>
-                    <input type="text" name="direccion_ip" class="form-control form-control-sm py-1"
+                <div class="col-md-3 col-sm-6">
+                    <label class="form-label mb-0.5 fw-semibold text-secondary" style="font-size: 0.76rem;">Dirección IP</label>
+                    <input type="text" name="direccion_ip" class="form-control form-control-sm font-monospace"
                            value="{{ old('direccion_ip') }}" placeholder="192.168.1.50">
+                </div>
+                <div class="col-md-3 col-sm-6">
+                    <label class="form-label mb-0.5 fw-semibold text-secondary" style="font-size: 0.76rem;">Fecha Adquisición</label>
+                    <input type="date" name="fecha_adquisicion" class="form-control form-control-sm"
+                           value="{{ old('fecha_adquisicion') }}">
                 </div>
             </div>
         </div>
 
         {{-- Sección 3: Especificaciones y Consumibles --}}
-        <div class="border rounded-2 p-2 bg-white">
-            <div class="text-secondary fw-semibold mb-1" style="font-size: 0.95rem;">
-                <i class="bi bi-gear me-1"></i> 3. ESPECIFICACIONES Y CONSUMIBLES
+        <div class="border rounded-3 p-2.5 bg-white shadow-xs" style="border-left: 3px solid #0d9488 !important;">
+            <div class="fw-bold mb-2 d-flex align-items-center gap-1" style="font-size: 0.76rem; letter-spacing: 0.4px; color: #0d9488;">
+                <i class="bi bi-droplet-half"></i> 3. ESPECIFICACIONES Y CONSUMIBLES
             </div>
-            <div class="row g-2.5">
-                <div class="col-md-2 col-sm-6">
-                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Velocidad Impresión</label>
-                    <select name="velocidad_impresion" class="form-select form-select-sm py-1">
-                        <option value="">Seleccione</option>
-                        @foreach(['20 ppm', '30 ppm', '40 ppm', '45 ppm', '50 ppm', '55 ppm'] as $con)
-                            <option value="{{ $con }}" {{ old('velocidad_impresion') === $con ? 'selected' : '' }}>{{ $con }}</option>
-                        @endforeach
-                    </select>
+            <div class="row g-2">
+                <div class="col-md-3 col-sm-6">
+                    <label class="form-label mb-0.5 fw-semibold text-secondary" style="font-size: 0.76rem;">Velocidad</label>
+                    <input type="text" name="velocidad_impresion" class="form-control form-control-sm"
+                           value="{{ old('velocidad_impresion') }}" placeholder="40 ppm">
                 </div>
-                <div class="col-md-2 col-sm-6">
-                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Modelo Consumible</label>
-                    <select name="modelo_consumible" class="form-select form-select-sm py-1">
-                        <option value="">Seleccione</option>
-                        @foreach(['TK-1175', 'TK-3182', 'TK-3204', 'TK-3432', 'HP 147A', 'W1105A', 'HP 154A', 'HP 6UU47A', 'HP 44A'] as $con)
-                        <option value="{{ $con }}" {{ old('modelo_consumible') === $con ? 'selected' : '' }}>{{ $con }}</option>
-                        @endforeach
-                    </select>
+                <div class="col-md-3 col-sm-6">
+                    <label class="form-label mb-0.5 fw-semibold text-secondary" style="font-size: 0.76rem;">Modelo Consumible</label>
+                    <input type="text" name="modelo_consumible" class="form-control form-control-sm"
+                           value="{{ old('modelo_consumible') }}" placeholder="TK-3182 / HP 147A">
                 </div>
-                <div class="col-md-2 col-sm-6">
-                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Tipo Consumible</label>
-                    <input type="text" name="tipo_consumible" class="form-control form-control-sm py-1"
-                           value="{{ old('tipo_consumible','Toner') }}" placeholder="Tóner / Tinta">
+                <div class="col-md-3 col-sm-6">
+                    <label class="form-label mb-0.5 fw-semibold text-secondary" style="font-size: 0.76rem;">Tipo Consumible</label>
+                    <input type="text" name="tipo_consumible" class="form-control form-control-sm"
+                           value="{{ old('tipo_consumible', 'Toner') }}" placeholder="Tóner / Tinta / Rollo">
                 </div>
-                <div class="col-md-2 col-sm-6">
-                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Capacidad Impresión</label>
-                    <input type="text" name="capacidad_impresion" class="form-control form-control-sm py-1"
-                           value="{{ old('capacidad_impresion') }}" placeholder="1500 hojas">
+                <div class="col-md-3 col-sm-6">
+                    <label class="form-label mb-0.5 fw-semibold text-secondary" style="font-size: 0.76rem;">Capacidad Impresión</label>
+                    <input type="number" name="capacidad_impresion" class="form-control form-control-sm"
+                           value="{{ old('capacidad_impresion') }}" min="0" placeholder="15000">
                 </div>
-                <div class="col-md-2 col-sm-6">
-                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Contador Impresiones</label>
-                    <input type="number" name="cantidad_impresion" class="form-control form-control-sm py-1"
+                <div class="col-md-4 col-sm-4">
+                    <label class="form-label mb-0.5 fw-semibold text-secondary" style="font-size: 0.76rem;">Contador Impresiones</label>
+                    <input type="number" name="cantidad_impresion" class="form-control form-control-sm"
                            value="{{ old('cantidad_impresion', 0) }}" min="0">
                 </div>
-                <div class="col-md-2 col-sm-6">
-                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Contador Escaneos</label>
-                    <input type="number" name="cantidad_escaneo" class="form-control form-control-sm py-1"
+                <div class="col-md-4 col-sm-4">
+                    <label class="form-label mb-0.5 fw-semibold text-secondary" style="font-size: 0.76rem;">Contador Escaneos</label>
+                    <input type="number" name="cantidad_escaneo" class="form-control form-control-sm"
                            value="{{ old('cantidad_escaneo', 0) }}" min="0">
                 </div>
-                <div class="col-md-2 col-sm-6">
-                    <label class="form-label mb-0 fw-medium text-muted" style="font-size: 0.95rem;">Total de fallos</label>
-                    <input type="number" name="cantidad_fallos" class="form-control form-control-sm py-1"
+                <div class="col-md-4 col-sm-4">
+                    <label class="form-label mb-0.5 fw-semibold text-secondary" style="font-size: 0.76rem;">Total Fallos</label>
+                    <input type="number" name="cantidad_fallos" class="form-control form-control-sm"
                            value="{{ old('cantidad_fallos', 0) }}" min="0">
                 </div>
             </div>
         </div>
     </div>
 
-    {{-- Footer --}}
-    <div class="modal-footer py-2 px-3 bg-light d-flex justify-content-between align-items-center">
-        <button type="button" class="btn btn-secondary btn-sm py-1 px-3" data-bs-dismiss="modal">
-            <i class="bi bi-x-circle me-1"></i> Cancelar
-        </button>
-        <button type="submit" class="btn btn-primary btn-sm py-1 px-3 fw-medium">
-            <i class="bi bi-save2 me-1"></i> Guardar Impresora
-        </button>
+    <div class="modal-footer py-2 px-3 bg-white border-top d-flex justify-content-between align-items-center">
+        <span class="text-muted" style="font-size: 0.74rem;"><i class="bi bi-info-circle me-1"></i>Campos con <strong class="text-danger">*</strong> obligatorios</span>
+        <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-primary btn-sm px-3 fw-semibold">
+                <i class="bi bi-check-circle me-1"></i>Guardar Impresora
+            </button>
+        </div>
     </div>
 </form>
