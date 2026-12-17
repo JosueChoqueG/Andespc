@@ -51,7 +51,18 @@ function Get-LocalMachineData {
     $hostname = Get-FullLocalHostname -ComputerSystem $cs
     $manufacturer = if ($cs -and $cs.Manufacturer) { $cs.Manufacturer.Trim() } else { "GENERICO" }
     $model = if ($cs -and $cs.Model) { $cs.Model.Trim() } else { "ESTANDAR" }
-    $ramGb = if ($cs -and $cs.TotalPhysicalMemory) { [int][Math]::Round(($cs.TotalPhysicalMemory / 1GB), 0) } else { 8 }
+    $ramGb = 8
+    try {
+        $memSticks = Get-CimInstance Win32_PhysicalMemory -Property Capacity -ErrorAction SilentlyContinue
+        $totalBytes = ($memSticks | Measure-Object -Property Capacity -Sum).Sum
+        if ($totalBytes -gt 0) {
+            $ramGb = [int][Math]::Round(($totalBytes / 1GB), 0)
+        } elseif ($cs -and $cs.TotalPhysicalMemory) {
+            $ramGb = [int][Math]::Ceiling($cs.TotalPhysicalMemory / 1GB)
+        }
+    } catch {
+        if ($cs -and $cs.TotalPhysicalMemory) { $ramGb = [int][Math]::Ceiling($cs.TotalPhysicalMemory / 1GB) }
+    }
 
     $bios = Get-CimInstance Win32_Bios -Property SerialNumber -ErrorAction SilentlyContinue
     $serialNumber = if ($bios -and $bios.SerialNumber) { $bios.SerialNumber.Trim() } else { "" }

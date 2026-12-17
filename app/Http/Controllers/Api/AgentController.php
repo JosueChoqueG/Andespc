@@ -85,7 +85,7 @@ class AgentController extends Controller
             'logged_user'         => 'nullable|string|max:100',
         ]);
 
-        $hostname     = mb_strtoupper(trim($validated['hostname']));
+        $hostname     = mb_substr(mb_strtoupper(trim($validated['hostname'])), 0, 100);
         $serialNumber = trim($validated['serial_number'] ?? '');
         $macAddress   = substr(strtoupper(trim($validated['mac_address'] ?? '')), 0, 17);
         $ipAddress    = trim($validated['ip_address'] ?? '');
@@ -250,8 +250,37 @@ class AgentController extends Controller
                 $cleanObs = preg_replace('/\r?\n?\[Impresoras detectadas\]:[^\r\n]*/u', '', $cleanObs);
                 $updateData['observacion'] = trim(trim($cleanObs) . "\n[Andes-Agent: Sincronizado el {$fechaSync} por {$loggedUser}]" . $printersInfo);
 
+                $datosAnteriores = [
+                    'nombre_dispositivo'  => $equipo->nombre_dispositivo,
+                    'direccion_ip'        => $equipo->direccion_ip,
+                    'direccion_mac'       => $equipo->direccion_mac,
+                    'hardware_id'         => $equipo->hardware_id,
+                    'modelo_id'           => $equipo->modelo_id,
+                    'sistemaoperativo_id' => $equipo->sistemaoperativo_id,
+                ];
+
                 $equipo->update($updateData);
                 $action = 'updated';
+
+                // Registrar en bitacora_cambios si hubo cambios de hardware, red o SO
+                $cambios = [];
+                foreach (['nombre_dispositivo', 'direccion_ip', 'direccion_mac', 'hardware_id', 'modelo_id', 'sistemaoperativo_id'] as $campo) {
+                    if (array_key_exists($campo, $updateData) && (string)$datosAnteriores[$campo] !== (string)$updateData[$campo]) {
+                        $cambios[$campo] = $updateData[$campo];
+                    }
+                }
+                if (!empty($cambios)) {
+                    DB::table('bitacora_cambios')->insert([
+                        'user_id'          => null,
+                        'modelo_type'      => 'computadora',
+                        'modelo_id'        => $equipo->id,
+                        'accion'           => 'agent_sync_updated',
+                        'datos_anteriores' => json_encode(array_intersect_key($datosAnteriores, $cambios)),
+                        'datos_nuevos'     => json_encode($cambios),
+                        'ip_address'       => $request->ip(),
+                        'created_at'       => now(),
+                    ]);
+                }
             } else {
                 if (!$oficinaDefault || !$tipoEquipo) {
                     DB::rollBack();
@@ -261,6 +290,8 @@ class AgentController extends Controller
                     ], 422);
                 }
 
+                $estadoOperativoId = DB::table('estados_activo')->where('nombre', 'Operativo')->value('id');
+
                 // Crear nuevo equipo detectado por el agente
                 $equipo = Computadora::create([
                     'nombre_dispositivo'   => $hostname,
@@ -268,6 +299,7 @@ class AgentController extends Controller
                     'direccion_ip'         => $ipAddress ?: null,
                     'direccion_mac'        => $macAddress ?: null,
                     'estado_equipo'        => 'Operativo',
+                    'estado_activo_id'     => $estadoOperativoId,
                     'oficina_id'           => $oficinaDefault->id,
                     'tipoequipo_id'        => $tipoEquipo->id,
                     'hardware_id'          => $hardware->id,
@@ -278,6 +310,22 @@ class AgentController extends Controller
                     'observacion'          => "[Andes-Agent: Registrado automáticamente el {$fechaSync} por {$loggedUser}]" . $printersInfo,
                 ]);
                 $action = 'created';
+
+                DB::table('bitacora_cambios')->insert([
+                    'user_id'          => null,
+                    'modelo_type'      => 'computadora',
+                    'modelo_id'        => $equipo->id,
+                    'accion'           => 'agent_sync_created',
+                    'datos_anteriores' => null,
+                    'datos_nuevos'     => json_encode([
+                        'nombre_dispositivo' => $equipo->nombre_dispositivo,
+                        'numero_serie'       => $equipo->numero_serie,
+                        'direccion_ip'       => $equipo->direccion_ip,
+                        'direccion_mac'      => $equipo->direccion_mac,
+                    ]),
+                    'ip_address'       => $request->ip(),
+                    'created_at'       => now(),
+                ]);
             }
 
             DB::commit();
