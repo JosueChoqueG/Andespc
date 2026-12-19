@@ -187,7 +187,7 @@
                         <td class="text-center">{{ $item->tipo_mantenimiento }}</td>
                         <td>
                             <ul>
-                                @foreach($item->descripcion_array as $trabajo)
+                                @foreach($item->descripcion_array ?? array_filter(explode("\n", $item->descripcion_mantenimiento ?? '')) as $trabajo)
                                     <li>{{ $trabajo }}</li>
                                 @endforeach
                             </ul>
@@ -239,12 +239,13 @@
                 </tr>
                 @php
                     $estados = [
-                        'OPTIMO' => 'Óptimo',
-                        'BUENO' => 'Bueno',
-                        'REGULAR' => 'Regular',
-                        'DEFICIENTE' => 'Deficiente',
-                        'DE BAJA' => 'De Baja'
+                        'Operativo' => 'Operativo',
+                        'Operativo con Observacion' => 'Operativo con Observación',
+                        'En mantenimiento' => 'En mantenimiento',
+                        'Fuera de servicio' => 'Fuera de servicio',
+                        'Baja' => 'Baja'
                     ];
+                    $estadoActual = trim($impresora->estado_impresora ?? '');
                 @endphp
                 <tr>
                     <td>
@@ -254,11 +255,11 @@
                     </td>
                     <td class="text-center">
                         @foreach($estados as $key => $label)
-                            [ {{ $impresora->estado_impresora == $key ? 'X' : ' ' }} ]<br>
+                            [ {{ strcasecmp($estadoActual, $key) === 0 ? 'X' : ' ' }} ]<br>
                         @endforeach
                     </td>
                     <td>
-                        {{ $mantenimiento->observacion_general ?? ($impresora->mantenimientos->first()->observacion_general ?? 'Sin observaciones generales') }}
+                        {{ $mantenimiento->observacion_general ?? ($mantenimiento->observaciones ?? ($impresora->mantenimientos->first()->observacion_general ?? ($impresora->mantenimientos->first()->observaciones ?? 'Sin observaciones generales'))) }}
                     </td>
                 </tr>
             </table>

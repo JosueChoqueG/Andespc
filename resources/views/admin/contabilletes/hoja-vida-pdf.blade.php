@@ -171,7 +171,7 @@
                         <td class="text-center">{{ $item->tipo_mantenimiento }}</td>
                         <td>
                             <ul>
-                                @foreach($item->descripcion_array as $trabajo)
+                                @foreach($item->descripcion_array ?? array_filter(explode("\n", $item->descripcion_mantenimiento ?? '')) as $trabajo)
                                     <li>{{ $trabajo }}</li>
                                 @endforeach
                             </ul>

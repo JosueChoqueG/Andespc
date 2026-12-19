@@ -231,12 +231,12 @@
                         <td class="text-center">{{ $item->tipo_mantenimiento }}</td>
                         <td>
                             <ul>
-                                @foreach($item->descripcion_array as $trabajo)
+                                @foreach($item->descripcion_array ?? array_filter(explode("\n", $item->descripcion_mantenimiento ?? '')) as $trabajo)
                                     <li>{{ $trabajo }}</li>
                                 @endforeach
                             </ul>
                         </td>
-                        <td>{{ $item->observacion_mantenimiento ?? 'Sin observaciones' }}</td>
+                        <td>{{ $item->observacion_mantenimiento ?? $item->observaciones ?? 'Sin observaciones' }}</td>
                     </tr>
                     @empty
                     <tr>
@@ -284,12 +284,13 @@
                 <tbody>
                     @php
                         $estados = [
-                            'OPTIMO' => 'Óptimo',
-                            'BUENO' => 'Bueno',
-                            'REGULAR' => 'Regular',
-                            'DEFICIENTE' => 'Deficiente',
-                            'DE BAJA' => 'De Baja'
+                            'Operativo' => 'Operativo',
+                            'Operativo con Observacion' => 'Operativo con Observación',
+                            'En mantenimiento' => 'En mantenimiento',
+                            'Fuera de servicio' => 'Fuera de servicio',
+                            'Baja' => 'Baja'
                         ];
+                        $estadoActual = trim($impresora->estado_impresora ?? '');
                     @endphp
                     <tr>
                         <!-- Descripción -->
@@ -305,13 +306,13 @@
                             @foreach($estados as $key => $label)
                                 <label style="display:block; ">
                                 <input type="radio" name="estado_impresora" value="{{ $key }}" 
-                                    {{ $impresora->estado_impresora == $key ? 'checked' : '' }}>
+                                    {{ strcasecmp($estadoActual, $key) === 0 ? 'checked' : '' }}>
                                 </label>
                             @endforeach
                         </td>
                         <!-- Observaciones -->
                         <td style="font-size: 11.5px;">
-                            {{ $mantenimiento->observacion_general ?? ($impresora->mantenimientos->first()->observacion_general ?? 'Sin observaciones generales') }}
+                            {{ $mantenimiento->observacion_general ?? ($mantenimiento->observaciones ?? ($impresora->mantenimientos->first()->observacion_general ?? ($impresora->mantenimientos->first()->observaciones ?? 'Sin observaciones generales'))) }}
                         </td>
                     </tr>
                 </tbody>
