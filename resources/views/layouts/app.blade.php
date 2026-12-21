@@ -483,14 +483,6 @@
         <aside class="sidebar-soft" id="sidebarMenu">
             
             <div class="section-title">
-                <span>Incidencias</span>
-            </div>
-            <a href="{{ route('admin.incidencias.listado') }}" class="nav-link-main {{ Request::routeIs('admin.incidencias.listado') ? 'active-section' : '' }}">
-                <div class="icon-box-white"><i class="bi bi-journal-text text-danger fs-5"></i></div>
-                <span>Bitácora</span>
-            </a>
-
-            <div class="section-title">
                 <span>Inventarios</span>
             </div>
             @php 
@@ -664,5 +656,19 @@
         });
     </script>
     @endif
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            document.querySelectorAll('.modal').forEach(function (modal) {
+                if (modal.parentElement !== document.body) {
+                    document.body.appendChild(modal);
+                }
+            });
+        });
+        document.addEventListener('show.bs.modal', function (e) {
+            if (e.target && e.target.parentElement !== document.body) {
+                document.body.appendChild(e.target);
+            }
+        });
+    </script>
 </body>
 </html>

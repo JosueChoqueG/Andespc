@@ -11,7 +11,6 @@ use App\Http\Controllers\Admin\HardwareController;
 use App\Http\Controllers\Admin\SistemaOperativoController;
 use App\Http\Controllers\Admin\ResponsableController;
 use App\Http\Controllers\Admin\ComputadoraController;
-use App\Http\Controllers\Admin\IncidenciaController;
 use App\Http\Controllers\Admin\ImpresoraController;
 use App\Http\Controllers\Admin\MantenimientoController;
 use App\Http\Controllers\Admin\ServicioInternetController;
@@ -48,14 +47,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('computadoras/sugerencias', [ComputadoraController::class, 'sugerencias'])->name('computadoras.sugerencias');
         Route::resource('computadoras', ComputadoraController::class);
-        Route::get('/incidencias/create', [IncidenciaController::class, 'create'])->name('incidencias.create');
-        Route::post('/incidencias', [IncidenciaController::class, 'guardar'])->name('incidencias.guardar');
-        Route::get('/incidencias', [IncidenciaController::class, 'listado'])->name('incidencias.listado');
-        Route::get('/incidencias/exportar', [IncidenciaController::class, 'exportarExcel'])->name('incidencias.exportar');
-        Route::get('/incidencias/{incidencia}', [IncidenciaController::class, 'show'])->name('incidencias.show');
-        Route::get('/incidencias/{incidencia}/edit', [IncidenciaController::class, 'edit'])->name('incidencias.edit');
-        Route::put('/incidencias/{incidencia}', [IncidenciaController::class, 'update'])->name('incidencias.update');
-        Route::patch('/incidencias/{incidencia}/cambiar-estado', [IncidenciaController::class, 'cambiarEstado'])->name('incidencias.cambiar-estado');
 
         // CRUD IMPRESORAS
         Route::get('impresoras/sugerencias', [ImpresoraController::class, 'sugerencias'])->name('impresoras.sugerencias');
@@ -72,14 +63,6 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('impresoras/{id}/hoja-vida/pdf', [ImpresoraController::class, 'descargarHojaVidaPDF'])
             ->name('impresoras.hoja-vida.pdf');
             
-
-        // CRUD IMPRESORAS TÉRMICAS
-
-        // MANTENIMIENTOS DE IMPRESORAS TÉRMICAS
-
-        // HOJAS DE VIDA IMPRESORAS TÉRMICAS
-            
-
         // CRUD CONTADORAS DE BILLETES
         Route::get('contabilletes/sugerencias', [ContabilleteController::class, 'sugerencias'])->name('contabilletes.sugerencias');
         Route::resource('contabilletes', ContabilleteController::class);

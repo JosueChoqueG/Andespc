@@ -3,26 +3,52 @@
 @section('title', 'Crear Agencia')
 
 @section('content')
-<div class="row justify-content-center">
-    <div class="col-md-8">
-        <div class="card shadow-sm">
-            <div class="card-header bg-primary text-white"><h5>Crear Agencia</h5></div>
-            <div class="card-body">
-                <form action="{{ route('agencias.store') }}" method="POST">
-                    @csrf
-                    <div class="mb-3">
-                        <label for="codigo_agencia" class="form-label">Código *</label>
-                        <input type="text" name="codigo_agencia" id="codigo_agencia" class="form-control" required value="{{ old('codigo_agencia') }}">
-                    </div>
-                    <div class="mb-3">
-                        <label for="nombre_agencia" class="form-label">Nombre *</label>
-                        <input type="text" name="nombre_agencia" id="nombre_agencia" class="form-control" required value="{{ old('nombre_agencia') }}">
-                    </div>
-                    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
-                        <a href="{{ route('agencias.index') }}" class="btn btn-secondary me-md-2">Cancelar</a>
-                        <button type="submit" class="btn btn-success">Guardar</button>
-                    </div>
-                </form>
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-lg-6 col-md-8">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h4 class="mb-0 fw-bold text-dark"><i class="bi bi-building text-primary me-2"></i>Nueva Agencia</h4>
+                    <small class="text-muted">Registrar una nueva sede o agencia en el sistema</small>
+                </div>
+                <a href="{{ route('agencias.index') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-arrow-left me-1"></i>Volver
+                </a>
+            </div>
+
+            <div class="card shadow-sm border-0 rounded-3 overflow-hidden">
+                <div class="card-header text-white py-2.5 px-3" style="background-color: #1d2d44;">
+                    <span class="fw-semibold"><i class="bi bi-plus-circle me-1.5"></i>Datos de la Agencia</span>
+                </div>
+                <div class="card-body p-4">
+                    <form action="{{ route('agencias.store') }}" method="POST">
+                        @csrf
+                        <div class="mb-3">
+                            <label for="codigo_agencia" class="form-label fw-semibold small text-muted">Código <span class="text-danger">*</span></label>
+                            <input type="text" name="codigo_agencia" id="codigo_agencia"
+                                   class="form-control @error('codigo_agencia') is-invalid @enderror"
+                                   placeholder="Ej: AG-001" required value="{{ old('codigo_agencia') }}">
+                            @error('codigo_agencia')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+                        <div class="mb-4">
+                            <label for="nombre_agencia" class="form-label fw-semibold small text-muted">Nombre de la Agencia <span class="text-danger">*</span></label>
+                            <input type="text" name="nombre_agencia" id="nombre_agencia"
+                                   class="form-control @error('nombre_agencia') is-invalid @enderror"
+                                   placeholder="Ej: Agencia Central" required value="{{ old('nombre_agencia') }}">
+                            @error('nombre_agencia')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+                        <div class="d-flex justify-content-end gap-2 pt-2 border-top">
+                            <a href="{{ route('agencias.index') }}" class="btn btn-outline-secondary px-3">Cancelar</a>
+                            <button type="submit" class="btn btn-primary px-4 shadow-sm">
+                                <i class="bi bi-save me-1"></i>Guardar Agencia
+                            </button>
+                        </div>
+                    </form>
+                </div>
             </div>
         </div>
     </div>

@@ -270,7 +270,7 @@
                         <tr>
                             <td style="height: 40px;">6.2 Usuario Asignado</td>
                             <td>{{ $contabillete->responsable->nombre_responsable ?? 'N/A' }}</td>
-                            <td>Usuario de Oficina {{ $contabillete->oficina->nombre_oficina ?? '' }}</td>
+                            <td>{{ $contabillete->responsable?->cargo ?: 'N/A' }}</td>
                             <td></td>
                         </tr>
                     </tbody>

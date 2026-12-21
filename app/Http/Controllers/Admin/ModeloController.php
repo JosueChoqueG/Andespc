@@ -12,7 +12,8 @@ class ModeloController extends Controller
     public function index()
     {
         $modelos = Modelo::with('marca')->get();
-        return view('admin.modelos.index', compact('modelos'));
+        $marcas = Marca::orderBy('nombre_marca')->get();
+        return view('admin.modelos.index', compact('modelos', 'marcas'));
     }
 
     public function create()

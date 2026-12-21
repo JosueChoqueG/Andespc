@@ -287,7 +287,7 @@
                         <tr>
                             <td style="height: 40px;">6.2 Usuario Asignado</td>
                             <td>{{ $impresora->responsable->nombre_responsable ?? 'N/A' }}</td>
-                            <td>Usuario de Oficina {{ $impresora->oficina->nombre_oficina ?? '' }}</td>
+                            <td>{{ $impresora->responsable?->cargo ?: 'N/A' }}</td>
                             <td></td>
                         </tr>
                     </tbody>

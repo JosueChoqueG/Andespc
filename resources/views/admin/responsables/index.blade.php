@@ -15,9 +15,9 @@
             </span>
         </div>
         <div>
-            <a href="{{ route('responsables.create') }}" class="btn btn-primary shadow-sm px-3" title="Nuevo Responsable">
+            <button type="button" class="btn btn-primary shadow-sm px-3" data-bs-toggle="modal" data-bs-target="#modalCrearResponsable" title="Nuevo Responsable">
                 <i class="bi bi-plus-circle me-1"></i> Nuevo Responsable
-            </a>
+            </button>
         </div>
     </div>
 
@@ -178,6 +178,88 @@
     </div>
 </div>
 
+{{-- Modal Crear Responsable --}}
+<div class="modal fade" id="modalCrearResponsable" tabindex="-1" aria-labelledby="modalCrearResponsableLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered" style="max-width: 540px;">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-0 py-3 px-4 text-white rounded-top-4" style="background: linear-gradient(135deg, #1d2d44 0%, #2b4366 100%);">
+                <div class="d-flex align-items-center gap-2.5">
+                    <div class="bg-white bg-opacity-25 rounded-circle d-flex align-items-center justify-content-center" style="width: 38px; height: 38px;">
+                        <i class="bi bi-person-plus-fill text-white fs-5"></i>
+                    </div>
+                    <div>
+                        <h6 class="modal-title fw-bold mb-0" id="modalCrearResponsableLabel">Nuevo Responsable</h6>
+                        <small class="text-white-50" style="font-size: 0.78rem;">Registrar colaborador para asignación de activos</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <form action="{{ route('responsables.store') }}" method="POST">
+                @csrf
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-sm-4">
+                            <label for="modal_dni" class="form-label fw-semibold small text-secondary mb-1">DNI</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-light"><i class="bi bi-card-heading text-muted"></i></span>
+                                <input type="text" name="dni" id="modal_dni"
+                                       class="form-control font-monospace @error('dni') is-invalid @enderror"
+                                       placeholder="47070551" maxlength="20" value="{{ old('dni') }}">
+                                @error('dni')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                        </div>
+                        <div class="col-sm-8">
+                            <label for="modal_nombre_responsable" class="form-label fw-semibold small text-secondary mb-1">Nombre y Apellidos <span class="text-danger">*</span></label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-light"><i class="bi bi-person text-muted"></i></span>
+                                <input type="text" name="nombre_responsable" id="modal_nombre_responsable"
+                                       class="form-control @error('nombre_responsable') is-invalid @enderror"
+                                       placeholder="Ej: JUAN CARLOS QUISPE FLORES" value="{{ old('nombre_responsable') }}" required>
+                                @error('nombre_responsable')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                        </div>
+                        <div class="col-sm-6 position-relative">
+                            <label for="modal_cargo" class="form-label fw-semibold small text-secondary mb-1">Cargo / Puesto</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-light"><i class="bi bi-briefcase text-muted"></i></span>
+                                <input type="text" name="cargo" id="modal_cargo" autocomplete="off"
+                                       class="form-control @error('cargo') is-invalid @enderror"
+                                       placeholder="Ej: Administrador, Cajero..." value="{{ old('cargo') }}">
+                                @error('cargo')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            </div>
+                            <ul id="cargoSuggestionsMenu" class="dropdown-menu shadow border bg-white py-1"
+                                style="max-height: 380px; overflow-y: auto; z-index: 2000; position: fixed; min-width: 280px; width: max-content; max-width: min(460px, 90vw); border-radius: 6px;">
+                                @foreach($cargos as $c)
+                                    <li><button type="button" class="dropdown-item small py-1.5 text-dark cargo-suggestion-item">{{ $c }}</button></li>
+                                @endforeach
+                            </ul>
+                        </div>
+                        <div class="col-sm-6">
+                            <label for="modal_oficina_id" class="form-label fw-semibold small text-secondary mb-1">Oficina Asignada</label>
+                            <select name="oficina_id" id="modal_oficina_id"
+                                    class="form-select form-select-sm @error('oficina_id') is-invalid @enderror">
+                                <option value="">— Seleccionar oficina —</option>
+                                @foreach($oficinas as $ofi)
+                                    <option value="{{ $ofi->id }}" {{ old('oficina_id') == $ofi->id ? 'selected' : '' }}>
+                                        {{ $ofi->nombre_oficina }} ({{ $ofi->agencia->nombre_agencia ?? 'N/A' }})
+                                    </option>
+                                @endforeach
+                            </select>
+                            @error('oficina_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer bg-light border-0 py-2.5 px-4 d-flex justify-content-end gap-2 rounded-bottom-4">
+                    <button type="button" class="btn btn-outline-secondary btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary btn-sm px-4 shadow-sm">
+                        <i class="bi bi-check2-circle me-1"></i>Guardar Responsable
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 @push('scripts')
 <script>
 document.addEventListener('DOMContentLoaded', function() {
@@ -188,7 +270,77 @@ document.addEventListener('DOMContentLoaded', function() {
             allowClear: true
         });
     }
+
+    const cargoInput = document.getElementById('modal_cargo');
+    const cargoMenu = document.getElementById('cargoSuggestionsMenu');
+    if (cargoInput && cargoMenu) {
+        const items = Array.from(cargoMenu.querySelectorAll('.cargo-suggestion-item'));
+        document.body.appendChild(cargoMenu);
+
+        function positionCargoMenu() {
+            const rect = cargoInput.getBoundingClientRect();
+            const spaceAbove = rect.top - 12;
+            const spaceBelow = window.innerHeight - rect.bottom - 12;
+            cargoMenu.style.left = rect.left + 'px';
+            cargoMenu.style.minWidth = Math.max(rect.width, 280) + 'px';
+
+            if (spaceAbove > spaceBelow && spaceAbove >= 200) {
+                cargoMenu.style.top = 'auto';
+                cargoMenu.style.bottom = (window.innerHeight - rect.top + 4) + 'px';
+                cargoMenu.style.maxHeight = Math.min(420, spaceAbove) + 'px';
+            } else {
+                cargoMenu.style.bottom = 'auto';
+                cargoMenu.style.top = (rect.bottom + 4) + 'px';
+                cargoMenu.style.maxHeight = Math.min(420, Math.max(180, spaceBelow)) + 'px';
+            }
+        }
+
+        function filterCargos() {
+            const q = cargoInput.value.trim().toLowerCase();
+            let visible = 0;
+            items.forEach(btn => {
+                const match = btn.textContent.toLowerCase().includes(q);
+                btn.parentElement.style.display = match ? '' : 'none';
+                if (match) visible++;
+            });
+            if (visible > 0) {
+                positionCargoMenu();
+                cargoMenu.classList.add('show');
+            } else {
+                cargoMenu.classList.remove('show');
+            }
+        }
+
+        cargoInput.addEventListener('focus', filterCargos);
+        cargoInput.addEventListener('input', filterCargos);
+        window.addEventListener('resize', () => {
+            if (cargoMenu.classList.contains('show')) positionCargoMenu();
+        });
+        cargoMenu.addEventListener('click', function (e) {
+            const btn = e.target.closest('.cargo-suggestion-item');
+            if (!btn) return;
+            cargoInput.value = btn.textContent.trim();
+            cargoMenu.classList.remove('show');
+        });
+        document.addEventListener('click', function (e) {
+            if (!cargoInput.contains(e.target) && !cargoMenu.contains(e.target)) {
+                cargoMenu.classList.remove('show');
+            }
+        });
+        const modalEl = document.getElementById('modalCrearResponsable');
+        if (modalEl) {
+            modalEl.addEventListener('hidden.bs.modal', () => cargoMenu.classList.remove('show'));
+        }
+    }
 });
 </script>
+@if($errors->any())
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    const el = document.getElementById('modalCrearResponsable');
+    if (el && window.bootstrap) new bootstrap.Modal(el).show();
+});
+</script>
+@endif
 @endpush
 @endsection

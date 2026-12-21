@@ -343,24 +343,8 @@
                         6.2 Usuario Asignado
                     </td>
                     <td>{{ $equipo->responsable->nombre_responsable ?? 'N/A' }}</td>
-                    @php
-                        $host = strtoupper($equipo->nombre_dispositivo ?? '');
-                        
-                        if (strpos($host, 'ADMIN') !== false) {
-                            $cargo = 'Administrador';
-                        } elseif (strpos($host, 'CAJA') !== false) {
-                            $cargo = 'Asistente de Operaciones';
-                        } elseif (strpos($host, 'PLAT') !== false) {
-                            $cargo = 'Asistente Admisión y Plataforma';
-                        } elseif (strpos($host, 'CRED') !== false) {
-                            $cargo = 'Asesor de Créditos';
-                        } else {
-                            $cargo = $equipo->oficina->nombre_oficina ?? 'N/A';
-                        }
-                    @endphp
-
                     <td style="width: 40%; text-align: center;">
-                        {{ $cargo }}
+                        {{ $equipo->responsable?->cargo ?: 'N/A' }}
                     </td>
                     <td> </td>
                 </tr>

@@ -12,7 +12,8 @@ class OficinaController extends Controller
     public function index()
     {
         $oficinas = Oficina::with('agencia')->get();
-        return view('admin.oficinas.index', compact('oficinas'));
+        $agencias = Agencia::orderBy('nombre_agencia')->get();
+        return view('admin.oficinas.index', compact('oficinas', 'agencias'));
     }
 
     public function create()

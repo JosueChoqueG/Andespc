@@ -344,7 +344,7 @@
                         </td>
                         <td>{{ $impresora->responsable->nombre_responsable ?? 'N/A' }}</td>
                         <td style="width: 40%; text-align: center;">
-                            Usuario de Oficina {{ $impresora->oficina->nombre_oficina ?? '' }}
+                            {{ $impresora->responsable?->cargo ?: 'N/A' }}
                         </td>
                         <td> </td>
                     </tr>
