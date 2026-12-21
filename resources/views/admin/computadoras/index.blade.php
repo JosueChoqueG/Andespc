@@ -155,7 +155,7 @@
 
 {{-- Modal Genérico para Equipos --}}
 <div class="modal fade" id="modalEquipo" aria-hidden="true">
-    <div class="modal-dialog modal modal-dialog-centered modal-dialog-scrollable">
+    <div class="modal-dialog modal-auto modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content border-0 shadow">
             <div id="modalEquipoContent"></div>
         </div>

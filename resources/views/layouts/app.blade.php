@@ -658,14 +658,14 @@
     @endif
     <script>
         document.addEventListener('DOMContentLoaded', function () {
-            document.querySelectorAll('.modal').forEach(function (modal) {
-                if (modal.parentElement !== document.body) {
+            document.querySelectorAll('.modal:not(.modal-dialog)').forEach(function (modal) {
+                if (modal.parentElement !== document.body && !modal.parentElement?.closest('.modal')) {
                     document.body.appendChild(modal);
                 }
             });
         });
         document.addEventListener('show.bs.modal', function (e) {
-            if (e.target && e.target.parentElement !== document.body) {
+            if (e.target && !e.target.classList.contains('modal-dialog') && e.target.parentElement !== document.body && !e.target.parentElement?.closest('.modal')) {
                 document.body.appendChild(e.target);
             }
         });
