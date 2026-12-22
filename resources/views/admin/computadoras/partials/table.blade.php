@@ -209,10 +209,19 @@
                             <i class="bi bi-clock-history"></i>
                         </button>
                         <a href="{{ route('admin.computadoras.hoja-vida', $equipo) }}" 
-                           class="btn btn-light btn-action-compact text-danger" 
+                           class="btn btn-light btn-action-compact text-danger border-end" 
                            title="Descargar Hoja de Vida (PDF)" target="_blank">
                             <i class="bi bi-file-earmark-pdf"></i>
                         </a>
+                        <form action="{{ route('admin.computadoras.destroy', $equipo) }}" method="POST" class="d-inline form-delete-equipo">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-light btn-action-compact text-danger rounded-0 rounded-end"
+                                    data-nombre="{{ $equipo->nombre_dispositivo }}"
+                                    title="Eliminar Computadora">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </form>
                     </div>
                 </td>
             </tr>

@@ -695,6 +695,65 @@ document.addEventListener('DOMContentLoaded', function () {
             }
         });
     });
+
+    // Eliminación con confirmación SweetAlert2
+    document.addEventListener('submit', function (e) {
+        const delForm = e.target.closest('.form-delete-equipo');
+        if (!delForm) return;
+        e.preventDefault();
+
+        const btn = delForm.querySelector('button[type="submit"]');
+        const nombre = btn?.getAttribute('data-nombre') || 'esta computadora';
+
+        const ejecutarEliminacion = () => {
+            fetch(delForm.action, {
+                method: 'POST',
+                headers: {
+                    'X-Requested-With': 'XMLHttpRequest',
+                    'Accept': 'application/json'
+                },
+                body: new FormData(delForm)
+            })
+            .then(async res => {
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.message || 'No se pudo eliminar el registro.');
+                if (window.Swal) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: '¡Eliminado!',
+                        text: data.message || 'Computadora eliminada correctamente.',
+                        timer: 1800,
+                        showConfirmButton: false
+                    });
+                }
+                ejecutarFiltroAjax();
+            })
+            .catch(err => {
+                if (window.Swal) {
+                    Swal.fire({ icon: 'error', title: 'Error', text: err.message });
+                } else {
+                    alert(err.message);
+                }
+            });
+        };
+
+        if (window.Swal) {
+            Swal.fire({
+                title: '¿Eliminar computadora?',
+                html: `Se eliminará <strong>${nombre}</strong> de forma permanente.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Sí, eliminar',
+                cancelButtonText: 'Cancelar'
+            }).then(result => {
+                if (result.isConfirmed) ejecutarEliminacion();
+            });
+        } else if (confirm(`¿Eliminar ${nombre}?`)) {
+            ejecutarEliminacion();
+        }
+    });
 });
 </script>
 @endpush

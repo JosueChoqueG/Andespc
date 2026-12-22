@@ -328,11 +328,19 @@ class ComputadoraController extends Controller
         return redirect()->route('admin.computadoras.index')->with('success', 'Equipo actualizado correctamente.');
     }
 
-    public function destroy(Computadora $computadora)
+    public function destroy(Request $request, Computadora $computadora)
     {
         $equipo = $computadora;
         $equipo->delete();
-        return redirect()->route('admin.computadoras.index')->with('success', 'Equipo eliminado correctamente.');
+
+        if ($request->ajax() || $request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Computadora eliminada correctamente.',
+            ]);
+        }
+
+        return redirect()->route('admin.computadoras.index')->with('success', 'Computadora eliminada correctamente.');
     }
 
     public function exportarExcel(Request $request)
